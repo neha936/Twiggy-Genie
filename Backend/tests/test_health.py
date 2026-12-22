@@ -1,11 +1,9 @@
 """Backend health and startup tests."""
 
-from unittest.mock import MagicMock
-
 from fastapi.testclient import TestClient
 
+from app.api.routes import health as health_routes
 from app.core import database
-from app.core.database import get_db
 from app.main import app
 
 client = TestClient(app)
@@ -34,8 +32,8 @@ def test_health_endpoint() -> None:
 
 
 def test_health_db_without_configuration(monkeypatch) -> None:
-    """Verify the database health endpoint fails safely without DATABASE_URL."""
-    monkeypatch.setattr(database, "SessionLocal", None)
+    """Verify the database health endpoint fails safely without an engine."""
+    monkeypatch.setattr(database, "engine", None)
 
     response = client.get("/health/db")
 
@@ -43,20 +41,11 @@ def test_health_db_without_configuration(monkeypatch) -> None:
     assert response.json() == {"detail": "Database unavailable"}
 
 
-def test_health_db_with_mocked_session() -> None:
-    """Verify the database health endpoint accepts a working session."""
-    db = MagicMock()
-    db.execute.return_value.scalar.return_value = 1
+def test_health_db_with_mocked_connection(monkeypatch) -> None:
+    """Verify the database health endpoint accepts a working connection."""
+    monkeypatch.setattr(health_routes, "verify_connection", lambda: True)
 
-    def override_get_db():
-        yield db
-
-    app.dependency_overrides[get_db] = override_get_db
-    try:
-        response = client.get("/health/db")
-    finally:
-        app.dependency_overrides.clear()
+    response = client.get("/health/db")
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy", "database": "connected"}
-    db.execute.assert_called_once()

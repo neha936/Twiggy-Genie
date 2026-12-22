@@ -1,11 +1,8 @@
 """Health check routes."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from fastapi import APIRouter
 
-from app.core.database import get_db
+from app.core.database import verify_connection
 
 router = APIRouter(tags=["health"])
 
@@ -17,14 +14,7 @@ def health_check() -> dict[str, str]:
 
 
 @router.get("/health/db")
-def database_health_check(db: Session = Depends(get_db)) -> dict[str, str]:
+def database_health_check() -> dict[str, str]:
     """Verify the configured PostgreSQL connection."""
-    try:
-        db.execute(text("SELECT 1"))
-    except SQLAlchemyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database unavailable",
-        ) from exc
-
+    verify_connection()
     return {"status": "healthy", "database": "connected"}
