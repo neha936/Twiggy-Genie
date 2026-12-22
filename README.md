@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # FoodPilot AI
 
 FoodPilot AI is an AI-powered food ordering platform built for the AccioJobHackathon. It will combine a React/Vite frontend, a modular FastAPI backend, PostgreSQL persistence, a separate MCP server, dataset-driven restaurant/menu data, AI agent orchestration, guardrails, and automated evaluations.
@@ -169,3 +170,6 @@ If GitHub CLI is installed and approved, the equivalent is:
 ```powershell
 gh repo create foodpilot-ai --public --source=. --remote=origin --push
 ```
+=======
+# Twiggy-Genie
+>>>>>>> 8d693a10e85156149666e169b393861a71533259
