@@ -1,0 +1,1 @@
+"""FoodPilot AI backend application."""
