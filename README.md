@@ -1,7 +1,6 @@
-<<<<<<< HEAD
 # FoodPilot AI
 
-FoodPilot AI is an AI-powered food ordering platform built for the AccioJobHackathon. It will combine a React/Vite frontend, a modular FastAPI backend, PostgreSQL persistence, a separate MCP server, dataset-driven restaurant/menu data, AI agent orchestration, guardrails, and automated evaluations.
+FoodPilot AI is an AI-powered food ordering platform built for the AccioJobHackathon. It combines a React/Vite frontend, a modular FastAPI backend, PostgreSQL persistence in the `foodpilot` schema, a separate MCP server, dataset-driven restaurant/menu data, AI agent orchestration, guardrails, and automated evaluations.
 
 ## Planned features
 
@@ -18,7 +17,7 @@ FoodPilot AI is an AI-powered food ordering platform built for the AccioJobHacka
 ## Technology stack
 
 - Backend: Python 3.12, FastAPI, Uvicorn, SQLAlchemy 2.0, Psycopg 3, Alembic, Pydantic v2, Pydantic Settings
-- Database: PostgreSQL, compatible with local PostgreSQL and managed providers such as Supabase or Neon
+- Database: PostgreSQL, configured for Supabase Session Pooler and compatible with other PostgreSQL providers
 - Frontend: React, Vite, JavaScript, JSX
 - MCP: Separate Python MCP server application
 - Evaluation: Python scripts under `Evals/`
@@ -31,20 +30,20 @@ FoodPilot AI/
 ├── Backend/
 │   ├── app/
 │   │   ├── api/routes/       # FastAPI routers
-│   │   ├── core/             # Settings, database, security foundation
-│   │   ├── models/           # Future SQLAlchemy models
-│   │   ├── schemas/          # Future Pydantic schemas
-│   │   ├── services/         # Future business services
-│   │   ├── agent/            # Future AI agent orchestration
-│   │   ├── guardrails/       # Future AI safety controls
-│   │   ├── seed/             # Future dataset seeding
-│   │   └── simulator/        # Future order lifecycle simulation
+│   │   ├── core/             # Settings and database configuration
+│   │   ├── models/           # SQLAlchemy models for the foodpilot schema
+│   │   ├── schemas/          # Pydantic request/response schemas
+│   │   ├── services/         # Business services
+│   │   ├── agent/            # AI agent orchestration
+│   │   ├── guardrails/       # AI safety controls
+│   │   ├── seed/             # Dataset import and verification scripts
+│   │   └── simulator/        # Order lifecycle simulation
 │   ├── alembic/              # Database migrations
 │   ├── tests/                # Pytest test suite
 │   ├── requirements.txt
 │   ├── .env.example
 │   └── README.md
-├── Frontend/                 # Existing React + Vite application
+├── Frontend/                 # React + Vite application
 ├── MCP_Server/               # Separate MCP server application
 ├── Evals/                    # Automated evaluation scripts and reports
 ├── dataset/                  # Original Twiggy Genie dataset — read-only
@@ -93,9 +92,20 @@ The Vite development server is expected at `http://localhost:5173`.
 DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE
 ```
 
-For managed providers, include the provider's required SSL/query parameters in the URL when applicable. Never commit `.env` or real credentials.
+For Supabase, use the **Session Pooler** connection string from the dashboard's Connect dialog and change only the scheme to `postgresql+psycopg://`. The backend automatically enforces `sslmode=require` for Supabase hosts. Never commit `.env` or real credentials.
 
 `GET /health/db` performs a real `SELECT 1` connection check and returns HTTP 503 when PostgreSQL is unavailable.
+
+## Database schema
+
+All application tables live in the PostgreSQL `foodpilot` schema:
+
+- `users`, `user_profiles`
+- `restaurants`, `dishes`
+- `carts`, `cart_items`
+- `orders`, `order_items`
+
+Dataset restaurant and dish IDs (`R001`…`R120`, `D0001`…`D3000`) are preserved as primary keys. User/cart/order records use UUID primary keys.
 
 ## Environment variables
 
@@ -130,14 +140,37 @@ API URLs:
 
 ## Database migrations
 
-Alembic is configured in `Backend/`. After `DATABASE_URL` is configured and models are added in a later phase, use:
+Alembic is configured in `Backend/` and targets only the `foodpilot` schema. The Alembic version table is `foodpilot.alembic_version`.
 
 ```powershell
-alembic revision --autogenerate -m "description"
-alembic upgrade head
+cd Backend
+.\venv\Scripts\python.exe -m alembic upgrade head
 ```
 
-No business tables are created during Phase 1.
+To generate a future migration after model changes:
+
+```powershell
+.\venv\Scripts\python.exe -m alembic revision --autogenerate -m "description"
+```
+
+Autogenerate is limited to the `foodpilot` schema, so unrelated Supabase schemas are not compared or modified.
+
+## Dataset import and verification
+
+The dataset in `dataset/` is read-only. Import it with:
+
+```powershell
+cd Backend
+.\venv\Scripts\python.exe -m app.seed.import_dataset
+```
+
+Verify counts and relationships with:
+
+```powershell
+.\venv\Scripts\python.exe -m app.seed.verify_import
+```
+
+Expected verified counts: 120 restaurants and 3,000 dishes.
 
 ## Run tests
 
@@ -147,7 +180,7 @@ From `Backend/`:
 pytest
 ```
 
-Tests use mocks for database behavior and do not require production credentials.
+Tests cover health endpoints, model metadata/relationships, and dataset import validation. Database tests use mocks and do not require production credentials.
 
 ## Dataset policy
 
@@ -170,6 +203,3 @@ If GitHub CLI is installed and approved, the equivalent is:
 ```powershell
 gh repo create foodpilot-ai --public --source=. --remote=origin --push
 ```
-=======
-# Twiggy-Genie
->>>>>>> 8d693a10e85156149666e169b393861a71533259

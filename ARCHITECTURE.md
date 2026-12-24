@@ -2,44 +2,51 @@
 
 ## Overview
 
-FoodPilot AI is a modular food-ordering platform. The React frontend provides the user interface, the FastAPI backend provides APIs and future AI orchestration, PostgreSQL stores application data, the MCP server exposes tools to external assistants, and the Evals folder contains automated evaluation scripts.
+FoodPilot AI is a modular food-ordering platform. The React frontend provides the user interface, the FastAPI backend provides APIs and future AI orchestration, PostgreSQL stores application data in the `foodpilot` schema, the MCP server exposes tools to external assistants, and the Evals folder contains automated evaluation scripts.
 
 ## Frontend architecture
 
-The frontend is a React application built with Vite and JavaScript/JSX. It remains a separate deployable/client application and communicates with the FastAPI backend over HTTP. During development, Vite can proxy `/api` requests to the backend.
-
-Phase 1 does not redesign or recreate the frontend.
+The frontend is a React application built with Vite and JavaScript/JSX. It remains a separate deployable/client application and communicates with the FastAPI backend over HTTP. During development, Vite proxies `/api` requests to the backend.
 
 ## Backend modular architecture
 
 The backend is a single FastAPI application under `Backend/app/`:
 
-- `main.py`: application factory-level setup, metadata, middleware, exception handling, and router registration.
-- `core/`: environment settings, SQLAlchemy engine/session configuration, and future security utilities.
+- `main.py`: application setup, metadata, middleware, exception handling, and router registration.
+- `core/`: environment settings and SQLAlchemy engine/session configuration.
 - `api/routes/`: HTTP routers grouped by domain.
-- `models/`: future SQLAlchemy ORM models.
-- `schemas/`: future Pydantic request/response schemas.
-- `services/`: future business logic for users, restaurants, menus, carts, and orders.
-- `agent/`: future AI agent orchestration inside the same backend.
-- `guardrails/`: future safety and policy controls for AI behavior.
-- `seed/`: future dataset import and seeding utilities.
-- `simulator/`: future order lifecycle simulation.
+- `models/`: SQLAlchemy ORM models for users, profiles, restaurants, dishes, carts, and orders.
+- `schemas/`: Pydantic request/response schemas.
+- `services/`: business logic for users, restaurants, menus, carts, and orders.
+- `agent/`: AI agent orchestration inside the same backend.
+- `guardrails/`: safety and policy controls for AI behavior.
+- `seed/`: dataset import and verification utilities.
+- `simulator/`: order lifecycle simulation.
 
-There is no separate AI backend. Authentication, restaurant/menu APIs, cart, orders, Gemini integration, agent orchestration, guardrails, seeding, and simulation will all live in this FastAPI application in later phases.
+There is no separate AI backend. Authentication, restaurant/menu APIs, cart, orders, Gemini integration, agent orchestration, guardrails, seeding, and simulation live in this FastAPI application.
 
 ## MCP Server communication
 
-`MCP_Server/` is a separate application. It will expose food-ordering tools to external AI assistants. The AI agent inside the FastAPI backend is intended to use the same MCP tools, keeping tool behavior consistent between the application and external assistants.
+`MCP_Server/` is a separate application. It exposes food-ordering tools to external AI assistants. The AI agent inside the FastAPI backend is intended to use the same MCP tools, keeping tool behavior consistent between the application and external assistants.
 
 ## PostgreSQL integration
 
-PostgreSQL is configured through SQLAlchemy 2.0 and Psycopg 3. The backend supports local PostgreSQL and managed providers such as Supabase or Neon through the `DATABASE_URL` environment variable. Alembic manages future schema migrations.
+PostgreSQL is configured through SQLAlchemy 2.0 and Psycopg 3. The backend supports local PostgreSQL and managed providers such as Supabase or Neon through the `DATABASE_URL` environment variable. Supabase connections enforce `sslmode=require`.
 
-Phase 1 configures the engine, session factory, session dependency, connection pooling, and `/health/db` connectivity check. It intentionally does not create business models or tables.
+All business tables use the `foodpilot` schema. Alembic manages migrations with `foodpilot.alembic_version` as the version table, and autogenerate is filtered to the `foodpilot` schema so unrelated schemas such as `public`, `auth`, `storage`, `realtime`, `agentops`, or `aero_resolve` are never compared or modified.
+
+Implemented models:
+
+- `users` / `user_profiles`
+- `restaurants` / `dishes` (dataset IDs preserved)
+- `carts` / `cart_items`
+- `orders` / `order_items`
+
+The dataset importer reads `dataset/restaurants.json` and `dataset/dishes.json`, validates records, preserves `R###`/`D####` IDs, and uses idempotent `INSERT ... ON CONFLICT DO NOTHING` batches.
 
 ## Evals architecture
 
-`Evals/` will contain automated evaluation scripts, metrics, and generated reports. Evaluation logic is reserved for a later phase and is not implemented during foundation setup.
+`Evals/` contains automated evaluation scripts, metrics, and generated reports. Evaluation logic is added in later phases.
 
 ## Dataset usage policy
 
