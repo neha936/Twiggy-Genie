@@ -138,6 +138,10 @@ API URLs:
 - Auth: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
 - Profile: `GET /api/v1/profile`, `PUT /api/v1/profile`
 - Eval token: `POST /api/eval/token`
+- Restaurants: `GET /api/v1/restaurants`, `GET /api/v1/restaurants/{id}`, `GET /api/v1/restaurants/{id}/dishes`, `GET /api/v1/restaurants/{id}/eta`
+- Dishes: `GET /api/v1/dishes`, `GET /api/v1/dishes/{id}`
+- Cart: `GET /api/v1/cart`, `GET /api/v1/cart/eta`, `POST /api/v1/cart/items`, `PUT/DELETE /api/v1/cart/items/{id}`, `DELETE /api/v1/cart`
+- Orders: `POST /api/v1/orders`, `GET /api/v1/orders`, `GET /api/v1/orders/{id}`
 - Swagger UI: `http://localhost:8000/docs`
 - ReDoc: `http://localhost:8000/redoc`
 - OpenAPI JSON: `http://localhost:8000/openapi.json`
@@ -184,7 +188,7 @@ From `Backend/`:
 pytest
 ```
 
-Tests cover health endpoints, model metadata/relationships, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, and schema normalization. API tests use the configured `DATABASE_URL` and clean up the temporary users they create.
+Tests cover health endpoints, model metadata/relationships, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, schema normalization, and commerce flows for restaurants, dishes, ETA, cart, and orders. API tests use the configured `DATABASE_URL` and clean up the temporary users they create.
 
 ## Dataset policy
 

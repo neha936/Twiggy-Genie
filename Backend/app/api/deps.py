@@ -6,12 +6,13 @@ import uuid
 from collections.abc import Generator
 
 import jwt
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
 from app.core.security import decode_access_token
 from app.models.user import User
+from app.schemas.auth import normalize_diet
 from app.services import auth_service
 
 
@@ -64,3 +65,13 @@ async def get_current_user(
             detail="User account is inactive",
         )
     return user
+
+
+def diet_query(diet: str | None = Query(default=None)) -> str | None:
+    """Normalize an optional diet query parameter."""
+    try:
+        return normalize_diet(diet)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc

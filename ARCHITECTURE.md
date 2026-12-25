@@ -27,6 +27,8 @@ There is no separate AI backend. Authentication, restaurant/menu APIs, cart, ord
 
 Implemented authentication uses bcrypt password hashing and signed JWT bearer tokens. `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `GET/PUT /api/v1/profile`, and `POST /api/eval/token` are available. The eval endpoint creates a fresh isolated user/profile per request and returns only a JWT.
 
+Commerce APIs are implemented as thin routers over reusable services: `restaurant_service`, `dish_service`, `eta_service`, `cart_service`, and `order_service`. Restaurant/dish discovery supports search, filters, sorting, and pagination; ETA uses Haversine distance when customer coordinates are supplied and a documented fallback otherwise; carts enforce ownership, backend pricing, open-restaurant, diet, and declared-allergen rules; checkout runs in one transaction, snapshots `unit_price`, converts the cart, and preserves order history.
+
 ## MCP Server communication
 
 `MCP_Server/` is a separate application. It exposes food-ordering tools to external AI assistants. The AI agent inside the FastAPI backend is intended to use the same MCP tools, keeping tool behavior consistent between the application and external assistants.

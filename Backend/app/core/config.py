@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
     frontend_url: str = "http://localhost:5173"
+    eta_avg_speed_kmh: float = 25.0
+    eta_handling_buffer_minutes: int = 10
+    eta_fallback_travel_minutes: int = 20
 
     @field_validator("database_url", "jwt_secret", mode="before")
     @classmethod

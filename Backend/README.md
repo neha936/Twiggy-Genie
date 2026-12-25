@@ -41,6 +41,21 @@ Endpoints:
 - `GET /api/v1/profile`
 - `PUT /api/v1/profile`
 - `POST /api/eval/token`
+- `GET /api/v1/restaurants`
+- `GET /api/v1/restaurants/{restaurant_id}`
+- `GET /api/v1/restaurants/{restaurant_id}/dishes`
+- `GET /api/v1/restaurants/{restaurant_id}/eta`
+- `GET /api/v1/dishes`
+- `GET /api/v1/dishes/{dish_id}`
+- `GET /api/v1/cart`
+- `GET /api/v1/cart/eta`
+- `POST /api/v1/cart/items`
+- `PUT /api/v1/cart/items/{item_id}`
+- `DELETE /api/v1/cart/items/{item_id}`
+- `DELETE /api/v1/cart`
+- `POST /api/v1/orders`
+- `GET /api/v1/orders`
+- `GET /api/v1/orders/{order_id}`
 - `GET /docs`
 
 ## Database schema
@@ -83,4 +98,4 @@ The importer is idempotent (`INSERT ... ON CONFLICT DO NOTHING`), validates reco
 pytest
 ```
 
-Tests cover health endpoints, model metadata/relationships/constraints, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, and schema normalization.
+Tests cover health endpoints, model metadata/relationships/constraints, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, schema normalization, and commerce flows for restaurants, dishes, ETA, cart, and orders.
