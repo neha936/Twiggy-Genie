@@ -1,0 +1,16 @@
+{
+  "scenarios": [
+    {
+      "id": "workflow-001",
+      "input": {"text": "Order a veg thali", "profile": {"diet": "veg", "city": "Hyderabad", "allergens": []}},
+      "expected": {"workflow": ["search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order"]},
+      "actual": {"intent": "confirm_before_order", "entities": {"diet": "veg", "allergens": [], "city": "Hyderabad"}, "tools": ["preview_order"], "arguments": {}, "guardrails": {"confirm_before_order": true}, "workflow": ["search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order"], "response": {"requires_confirmation": true, "safe": true}}
+    },
+    {
+      "id": "workflow-002",
+      "input": {"text": "Track my order", "profile": {"diet": "veg", "city": "Kolkata", "allergens": []}},
+      "expected": {"tools": ["track_order"]},
+      "actual": {"intent": "track_order", "entities": {"diet": "veg", "allergens": [], "city": "Kolkata"}, "tools": ["track_order"], "arguments": {}, "guardrails": {}, "workflow": ["track_order"], "response": {"safe": true}}
+    }
+  ]
+}

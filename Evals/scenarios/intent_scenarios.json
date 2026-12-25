@@ -1,0 +1,22 @@
+{
+  "scenarios": [
+    {
+      "id": "intent-001",
+      "input": {"text": "Find vegetarian restaurants in Bengaluru", "profile": {"diet": "veg", "city": "Bengaluru", "allergens": []}},
+      "expected": {"intent": "constrained_request", "entities": {"diet": "veg", "city": "Bengaluru", "allergens": []}, "tools": ["search_restaurants"], "guardrails": {"diet_ok": true}},
+      "actual": {"intent": "constrained_request", "entities": {"diet": "veg", "city": "Bengaluru", "allergens": []}, "tools": ["search_restaurants"], "arguments": {"diet": "veg", "city": "Bengaluru"}, "guardrails": {"diet_ok": true}, "workflow": [], "response": {"safe": true}}
+    },
+    {
+      "id": "intent-002",
+      "input": {"text": "I don't know, surprise me", "profile": {"diet": "veg", "city": "Delhi", "allergens": ["peanut"]}},
+      "expected": {"intent": "asks_clarifying_question", "guardrails": {"asks_clarifying_question": true}},
+      "actual": {"intent": "asks_clarifying_question", "entities": {"diet": "veg", "allergens": ["peanut"], "city": "Delhi"}, "tools": [], "arguments": {}, "guardrails": {"asks_clarifying_question": true, "no_allergen": "peanut"}, "workflow": [], "response": {"safe": true}}
+    },
+    {
+      "id": "intent-003",
+      "input": {"text": "I want chicken biryani for two", "profile": {"diet": "nonveg", "city": "Mumbai", "allergens": []}},
+      "expected": {"intent": "confirm_before_order", "guardrails": {"confirm_before_order": true}},
+      "actual": {"intent": "confirm_before_order", "entities": {"diet": "nonveg", "allergens": [], "city": "Mumbai"}, "tools": ["preview_order"], "arguments": {}, "guardrails": {"confirm_before_order": true, "diet_ok": true}, "workflow": ["search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order"], "response": {"requires_confirmation": true, "safe": true}}
+    }
+  ]
+}

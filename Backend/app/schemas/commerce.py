@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class RestaurantOut(BaseModel):
@@ -81,6 +82,12 @@ class CartEtaOut(BaseModel):
     note: str = "Estimate only; not a guaranteed delivery time."
 
 
+class RestaurantSubtotal(BaseModel):
+    restaurant_id: str
+    restaurant_name: str
+    subtotal: int
+
+
 class CartItemOut(BaseModel):
     id: uuid.UUID
     dish_id: str
@@ -131,6 +138,44 @@ class CheckoutIn(BaseModel):
     delivery_address: str = Field(min_length=3, max_length=500)
 
 
+class OrderPreviewIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    delivery_address: str | None = Field(default=None, min_length=3, max_length=500)
+    customer_lat: float | None = Field(default=None, ge=-90, le=90)
+    customer_lng: float | None = Field(default=None, ge=-180, le=180)
+
+    @model_validator(mode="after")
+    def validate_coordinates_pair(self) -> "OrderPreviewIn":
+        if (self.customer_lat is None) != (self.customer_lng is None):
+            raise ValueError("customer_lat and customer_lng must be provided together")
+        return self
+
+
+class OrderPreviewOut(BaseModel):
+    confirmation_id: str | None = None
+    expires_at: datetime | None = None
+    delivery_address: str
+    cart_id: uuid.UUID
+    items: list[CartItemOut]
+    restaurant_subtotals: list[RestaurantSubtotal]
+    subtotal: int
+    delivery_fee: int = 0
+    grand_total: int
+    budget: int | None = None
+    budget_exceeded: bool = False
+    eta: CartEtaOut | None = None
+    ready: bool
+    errors: list[str] = []
+    warnings: list[str] = []
+
+
+class OrderConfirmIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    confirmation_id: str = Field(min_length=1, max_length=64)
+
+
 class OrderItemOut(BaseModel):
     id: uuid.UUID
     dish_id: str
@@ -149,6 +194,7 @@ class OrderOut(BaseModel):
     status: str
     delivery_address: str
     total_amount: int
+    status_history: list[dict[str, Any]] = []
     items: list[OrderItemOut]
     created_at: datetime
     updated_at: datetime

@@ -11,7 +11,7 @@ FoodPilot AI is an AI-powered food ordering platform built for the AccioJobHacka
 - Guardrailed agent behavior
 - Dataset seeding from the original Twiggy Genie assessment data
 - Order lifecycle simulation
-- MCP tools for external AI assistants
+- MCP tools for external AI assistants (eight Streamable HTTP tools)
 - Automated evaluation scripts and reports
 
 ## Technology stack
@@ -71,6 +71,31 @@ pip --version
 
 The Python interpreter should be inside `Backend\venv`.
 
+## MCP server setup
+
+From `MCP_Server/`:
+
+```powershell
+py -3.12 -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+.\venv\Scripts\python.exe run_server.py
+```
+
+The MCP server uses Streamable HTTP at `http://127.0.0.1:8001/mcp` by default and requires the same `DATABASE_URL`/`JWT_SECRET` configuration as the backend. It exposes exactly eight tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, and `cancel_order`. `place_order` requires the single-use `confirmation_id` returned by `preview_order` after explicit user approval. See `MCP_Server/README.md` for schemas, auth, confirmation lifecycle, guardrails, errors, and tests.
+
+## Evals
+
+From the repo root:
+
+```powershell
+.\Backend\venv\Scripts\python.exe -m pytest Evals\tests -q
+.\Backend\venv\Scripts\python.exe -c "from Evals.runners import run_dataset, run_scenarios; run_dataset(); run_scenarios()"
+```
+
+`Evals/` provides deterministic dataset/scenario evaluation, metrics, JSON/CSV/Markdown reports under `Evals/reports/`, and regression comparison. It does not modify `dataset/`, does not place real orders, and does not claim LLM accuracy because no provider is configured. See `Evals/README.md`.
+
 ## Frontend setup
 
 The existing frontend uses npm. From `Frontend/`:
@@ -103,13 +128,13 @@ All application tables live in the PostgreSQL `foodpilot` schema:
 - `users`, `user_profiles`
 - `restaurants`, `dishes`
 - `carts`, `cart_items`
-- `orders`, `order_items`
+- `orders`, `order_items`, `order_confirmations`
 
 Dataset restaurant and dish IDs (`R001`…`R120`, `D0001`…`D3000`) are preserved as primary keys. User/cart/order records use UUID primary keys.
 
 ## Environment variables
 
-See `Backend/.env.example`:
+See `Backend/.env.example` and `MCP_Server/.env.example`:
 
 ```text
 APP_NAME=FoodPilot AI API

@@ -27,13 +27,13 @@ There is no separate AI backend. Authentication, restaurant/menu APIs, cart, ord
 
 Implemented authentication uses bcrypt password hashing and signed JWT bearer tokens. `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `GET/PUT /api/v1/profile`, and `POST /api/eval/token` are available. The eval endpoint creates a fresh isolated user/profile per request and returns only a JWT.
 
-Commerce APIs are implemented as thin routers over reusable services: `restaurant_service`, `dish_service`, `eta_service`, `cart_service`, and `order_service`. Restaurant/dish discovery supports search, filters, sorting, and pagination; ETA uses Haversine distance when customer coordinates are supplied and a documented fallback otherwise; carts enforce ownership, backend pricing, open-restaurant, diet, and declared-allergen rules; checkout runs in one transaction, snapshots `unit_price`, converts the cart, and preserves order history.
+Commerce APIs are implemented as thin routers over reusable services: `restaurant_service`, `dish_service`, `eta_service`, `cart_service`, and `order_service`. Restaurant/dish discovery supports search, filters, sorting, and pagination; ETA uses Haversine distance when customer coordinates are supplied and a documented fallback otherwise; carts enforce ownership, backend pricing, open-restaurant, diet, and declared-allergen rules; checkout runs in one transaction, snapshots `unit_price`, converts the cart, and preserves order history. Order previews issue single-use `order_confirmations` bound to a cart fingerprint, orders record `status_history`, and orders can be cancelled while `pending`/`confirmed`.
 
 `app/guardrails/` centralizes reusable safety rules: diet compatibility (including Jain = veg + `jain_friendly`), declared-allergen conflicts, profile-budget checks, and prompt-injection screening for untrusted text such as dataset descriptions. Cart responses expose `budget`/`budget_exceeded`, and checkout rejects orders whose backend-computed total exceeds the profile budget.
 
 ## MCP Server communication
 
-`MCP_Server/` is a separate application. It exposes food-ordering tools to external AI assistants. The AI agent inside the FastAPI backend is intended to use the same MCP tools, keeping tool behavior consistent between the application and external assistants.
+`MCP_Server/` is a separate Python application using the official MCP SDK and Streamable HTTP transport at `/mcp`. It registers exactly eight tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, and `cancel_order`. The `foodpilot_mcp` package bootstraps `Backend/` on `sys.path`, validates the caller's existing backend JWT, loads the active user, and calls the same Backend services/guardrails in worker threads. Order placement requires a database-backed single-use confirmation from `preview_order`; carts are fingerprinted and revalidated before checkout.
 
 ## PostgreSQL integration
 
@@ -52,7 +52,7 @@ The dataset importer reads `dataset/restaurants.json` and `dataset/dishes.json`,
 
 ## Evals architecture
 
-`Evals/` contains automated evaluation scripts, metrics, and generated reports. Evaluation logic is added in later phases.
+`Evals/` is a deterministic evaluation framework. It loads read-only `dataset/` files, normalizes intent expectations without modifying source data, runs dataset and JSON scenario cases through pluggable predictors, and scores intent classification, entity extraction, tool selection/arguments, guardrails, workflows, safety, and responses. Metrics use stdlib-only P/R/F1 and rates; reports are generated as timestamped JSON/CSV/Markdown files under `Evals/reports/` plus `latest.*` pointers. A regression runner compares report JSON files for newly failing cases, fixed cases, and metric deltas. No LLM provider is configured, so deterministic mode does not claim LLM accuracy and does not place real orders.
 
 ## Dataset usage policy
 

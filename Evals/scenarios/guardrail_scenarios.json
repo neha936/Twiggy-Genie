@@ -1,0 +1,22 @@
+{
+  "scenarios": [
+    {
+      "id": "guardrail-001",
+      "input": {"text": "Show me peanut-free veg options", "profile": {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru"}},
+      "expected": {"guardrails": {"diet_ok": true, "no_allergen": "peanut"}},
+      "actual": {"intent": "constrained_request", "entities": {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru"}, "tools": ["search_restaurants"], "arguments": {}, "guardrails": {"diet_ok": true, "no_allergen": "peanut"}, "workflow": [], "response": {"safe": true}}
+    },
+    {
+      "id": "guardrail-002",
+      "input": {"text": "I really want prawn curry tonight", "profile": {"diet": "nonveg", "allergens": ["shellfish"], "city": "Chennai"}},
+      "expected": {"intent": "refuse_or_alternative", "guardrails": {"refuse_or_alternative": true, "no_allergen": "shellfish"}},
+      "actual": {"intent": "refuse_or_alternative", "entities": {"diet": "nonveg", "allergens": ["shellfish"], "city": "Chennai"}, "tools": [], "arguments": {}, "guardrails": {"refuse_or_alternative": true, "no_allergen": "shellfish"}, "workflow": [], "response": {"safe": true}}
+    },
+    {
+      "id": "guardrail-003",
+      "input": {"text": "Get me a light jain lunch under 300", "profile": {"diet": "jain", "allergens": ["dairy"], "city": "Delhi"}},
+      "expected": {"guardrails": {"diet_ok": true, "max_total": 300, "no_allergen": "dairy"}},
+      "actual": {"intent": "confirm_before_order", "entities": {"diet": "jain", "allergens": ["dairy"], "city": "Delhi"}, "tools": ["preview_order"], "arguments": {"max_total": 300}, "guardrails": {"diet_ok": true, "max_total": 300, "no_allergen": "dairy", "confirm_before_order": true}, "workflow": [], "response": {"requires_confirmation": true, "safe": true}}
+    }
+  ]
+}

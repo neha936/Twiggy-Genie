@@ -28,3 +28,12 @@ Thumbs.db
 p3.txt
 p4.txt
 p5.txt
+/p6.txt
+/p7.txt
+
+# Generated eval reports
+Evals/reports/eval_*.json
+Evals/reports/eval_*.csv
+Evals/reports/eval_*.md
+Evals/reports/latest.json
+Evals/reports/latest.md

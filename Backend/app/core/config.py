@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     eta_avg_speed_kmh: float = 25.0
     eta_handling_buffer_minutes: int = 10
     eta_fallback_travel_minutes: int = 20
+    order_confirmation_ttl_seconds: int = 300
 
     @field_validator("database_url", "jwt_secret", mode="before")
     @classmethod

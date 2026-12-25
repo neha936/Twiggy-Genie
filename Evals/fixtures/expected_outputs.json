@@ -1,0 +1,6 @@
+{
+  "note": "Deterministic baseline expectations for regression comparison. Reports are generated under Evals/reports/.",
+  "dataset_intents": 40,
+  "scenario_cases": 10,
+  "required_metrics": ["intent.accuracy", "entity_exact_match_rate", "tool_selection_accuracy", "guardrail_violation_rate"]
+}
