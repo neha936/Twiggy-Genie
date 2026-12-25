@@ -188,7 +188,7 @@ From `Backend/`:
 pytest
 ```
 
-Tests cover health endpoints, model metadata/relationships, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, schema normalization, and commerce flows for restaurants, dishes, ETA, cart, and orders. API tests use the configured `DATABASE_URL` and clean up the temporary users they create.
+Tests cover health endpoints, model metadata/relationships, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, schema normalization, commerce flows for restaurants, dishes, ETA, cart, and orders, and guardrails for diet/allergen/budget/injection checks. API tests use the configured `DATABASE_URL` and clean up the temporary users they create.
 
 ## Dataset policy
 

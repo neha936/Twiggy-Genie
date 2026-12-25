@@ -7,6 +7,7 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.guardrails import check_budget
 from app.models.cart import Cart, CartItem
 from app.models.dish import Dish
 from app.models.order import Order, OrderItem
@@ -20,6 +21,10 @@ class OrderError(Exception):
 
 
 class EmptyCartError(OrderError):
+    pass
+
+
+class BudgetExceededError(OrderError):
     pass
 
 
@@ -88,6 +93,9 @@ def create_order(session: Session, user: User, data: CheckoutIn) -> OrderOut:
         dish = item.dish
         cart_service._validate_dish_for_user(user, dish)
         total += dish.price * item.quantity
+
+    if not check_budget(user.profile, total):
+        raise BudgetExceededError("Order total exceeds profile budget")
 
     order = Order(
         user_id=user.id,

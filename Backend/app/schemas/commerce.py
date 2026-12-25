@@ -108,6 +108,8 @@ class CartOut(BaseModel):
     delivery_fee: int = 0
     grand_total: int
     restaurant_ids: list[str]
+    budget: int | None = None
+    budget_exceeded: bool = False
 
 
 class AddCartItemIn(BaseModel):

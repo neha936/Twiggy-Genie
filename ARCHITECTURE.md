@@ -19,7 +19,7 @@ The backend is a single FastAPI application under `Backend/app/`:
 - `schemas/`: Pydantic request/response schemas.
 - `services/`: business logic for authentication, profiles, users, restaurants, menus, carts, and orders.
 - `agent/`: AI agent orchestration inside the same backend.
-- `guardrails/`: safety and policy controls for AI behavior.
+- `guardrails/`: reusable diet, allergen, budget, and prompt-injection checks for AI safety.
 - `seed/`: dataset import and verification utilities.
 - `simulator/`: order lifecycle simulation.
 
@@ -28,6 +28,8 @@ There is no separate AI backend. Authentication, restaurant/menu APIs, cart, ord
 Implemented authentication uses bcrypt password hashing and signed JWT bearer tokens. `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `GET/PUT /api/v1/profile`, and `POST /api/eval/token` are available. The eval endpoint creates a fresh isolated user/profile per request and returns only a JWT.
 
 Commerce APIs are implemented as thin routers over reusable services: `restaurant_service`, `dish_service`, `eta_service`, `cart_service`, and `order_service`. Restaurant/dish discovery supports search, filters, sorting, and pagination; ETA uses Haversine distance when customer coordinates are supplied and a documented fallback otherwise; carts enforce ownership, backend pricing, open-restaurant, diet, and declared-allergen rules; checkout runs in one transaction, snapshots `unit_price`, converts the cart, and preserves order history.
+
+`app/guardrails/` centralizes reusable safety rules: diet compatibility (including Jain = veg + `jain_friendly`), declared-allergen conflicts, profile-budget checks, and prompt-injection screening for untrusted text such as dataset descriptions. Cart responses expose `budget`/`budget_exceeded`, and checkout rejects orders whose backend-computed total exceeds the profile budget.
 
 ## MCP Server communication
 

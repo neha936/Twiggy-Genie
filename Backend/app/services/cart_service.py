@@ -129,6 +129,7 @@ def _cart_out(cart: Cart, user: User) -> CartOut:
                 allergen_conflicts=conflicts,
             )
         )
+    budget = user.profile.budget if user.profile else None
     return CartOut(
         id=cart.id,
         status=cart.status,
@@ -138,6 +139,8 @@ def _cart_out(cart: Cart, user: User) -> CartOut:
         delivery_fee=0,
         grand_total=subtotal,
         restaurant_ids=sorted(restaurant_ids),
+        budget=budget,
+        budget_exceeded=budget is not None and subtotal > budget,
     )
 
 

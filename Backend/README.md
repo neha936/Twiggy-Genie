@@ -152,10 +152,19 @@ The dataset is read-only under `../dataset/`.
 
 The importer is idempotent (`INSERT ... ON CONFLICT DO NOTHING`), validates records, preserves IDs, and imports restaurants before dishes.
 
+## Guardrails
+
+`app/guardrails/` provides reusable safety rules for future agent/MCP use:
+
+- Diet checks: `veg`, `jain` (veg + `jain_friendly`), `eggetarian`, `nonveg`.
+- Allergen checks against declared dish allergens only (no ingredient-completeness claims).
+- Budget checks: cart responses include `budget`/`budget_exceeded`; checkout rejects totals above the profile budget.
+- Injection screening: `detect_prompt_injection`/`screen_untrusted_text` flag prompt-injection patterns in untrusted text such as dataset descriptions; external text is always treated as data, never instructions.
+
 ## Test
 
 ```powershell
 pytest
 ```
 
-Tests cover health endpoints, model metadata/relationships/constraints, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, schema normalization, and commerce flows for restaurants, dishes, ETA, cart, and orders.
+Tests cover health endpoints, model metadata/relationships/constraints, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, schema normalization, commerce flows for restaurants, dishes, ETA, cart, and orders, and guardrails for diet/allergen/budget/injection checks.
