@@ -33,6 +33,8 @@ def get_cart(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CartOut:
+    """Return the caller's active cart, creating an empty one if needed.
+    Requires Bearer auth. Returns 200 CartOut or 401 unauthenticated."""
     return cart_service.get_cart(db, current_user)
 
 
@@ -43,6 +45,10 @@ def cart_eta(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CartEtaOut:
+    """Estimate delivery time for the caller's cart. Requires Bearer auth.
+    Optional customer_lat/customer_lng enable Haversine distance; otherwise a
+    documented fallback is used and approximate is always true.
+    Returns 200, 401 unauthenticated, 422 bad coords."""
     if (customer_lat is None) != (customer_lng is None):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -60,6 +66,10 @@ def add_cart_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CartOut:
+    """Add a dish to the caller's cart or increment quantity if present.
+    Body: dish_id, quantity. Prices are backend-calculated. Requires Bearer
+    auth. Returns 200 CartOut; 400 invalid quantity/diet/allergen; 404 unknown
+    dish; 409 closed restaurant; 401 unauthenticated."""
     try:
         return cart_service.add_item(db, current_user, data.dish_id, data.quantity)
     except cart_service.CartError as exc:
@@ -73,6 +83,10 @@ def update_cart_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CartOut:
+    """Set an existing cart item's absolute quantity. Body: quantity (>0).
+    Requires Bearer auth and ownership. Returns 200 CartOut; 400 invalid
+    quantity/diet/allergen; 404 item not owned/found; 409 closed restaurant;
+    401 unauthenticated."""
     try:
         return cart_service.update_item(db, current_user, item_id, data.quantity)
     except cart_service.CartError as exc:
@@ -85,6 +99,8 @@ def remove_cart_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CartOut:
+    """Remove one cart item. Requires Bearer auth and ownership. Returns 200
+    CartOut; 404 if the item is not in the caller's cart; 401 unauthenticated."""
     try:
         return cart_service.remove_item(db, current_user, item_id)
     except cart_service.CartError as exc:
@@ -96,4 +112,6 @@ def clear_cart(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CartOut:
+    """Clear all items from the caller's active cart. Requires Bearer auth.
+    Returns 200 empty CartOut; 401 unauthenticated."""
     return cart_service.clear_cart(db, current_user)

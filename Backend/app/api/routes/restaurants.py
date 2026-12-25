@@ -29,6 +29,12 @@ def list_restaurants(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ) -> RestaurantPage:
+    """List restaurants with search, filters, sorting, and pagination.
+
+    Public endpoint. Query params: q, city, cuisine, veg_only, price_band,
+    min_rating, is_open, sort, order, limit, offset. Returns 200 with items,
+    total, limit, offset; 422 on invalid params.
+    """
     items, total = restaurant_service.list_restaurants(
         db,
         q=q,
@@ -53,6 +59,7 @@ def list_restaurants(
 
 @router.get("/{restaurant_id}", response_model=RestaurantOut)
 def get_restaurant(restaurant_id: str, db: Session = Depends(get_db)) -> RestaurantOut:
+    """Get one restaurant by id. Public. Returns 200 or 404."""
     restaurant = restaurant_service.get_restaurant(db, restaurant_id)
     if restaurant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found")
@@ -78,6 +85,9 @@ def list_restaurant_dishes(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DishPage:
+    """List dishes for a restaurant menu. Requires Bearer auth; applies the
+    caller's diet/allergen profile by default plus explicit filters.
+    Returns 200 page, 401 unauthenticated, 404 unknown restaurant, 422 invalid params."""
     if restaurant_service.get_restaurant(db, restaurant_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found")
     items, total = dish_service.list_dishes(
@@ -114,6 +124,10 @@ def restaurant_eta(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> EtaOut:
+    """Estimate delivery time for a restaurant. Requires Bearer auth.
+    Optional customer_lat/customer_lng enable Haversine distance; otherwise a
+    documented fallback is used and approximate is always true.
+    Returns 200, 401 unauthenticated, 404 unknown restaurant, 422 bad coords."""
     if (customer_lat is None) != (customer_lng is None):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

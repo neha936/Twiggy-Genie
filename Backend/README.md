@@ -58,6 +58,66 @@ Endpoints:
 - `GET /api/v1/orders/{order_id}`
 - `GET /docs`
 
+## Commerce API examples
+
+Evaluation token:
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8000/api/eval/token -ContentType 'application/json' -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+Restaurant discovery (public):
+
+```powershell
+Invoke-RestMethod 'http://localhost:8000/api/v1/restaurants?q=chaat&city=Bengaluru&limit=5'
+Invoke-RestMethod 'http://localhost:8000/api/v1/restaurants/R001'
+```
+
+Authenticated dish/menu/cart/order flow:
+
+```powershell
+$token = (Invoke-RestMethod -Method Post http://localhost:8000/api/v1/auth/login -ContentType 'application/json' -Body '{"email":"user@example.com","password":"password123"}').access_token
+$headers = @{ Authorization = "Bearer $token" }
+
+Invoke-RestMethod 'http://localhost:8000/api/v1/dishes?veg_type=veg&limit=5' -Headers $headers
+Invoke-RestMethod 'http://localhost:8000/api/v1/restaurants/R001/dishes?limit=5' -Headers $headers
+Invoke-RestMethod 'http://localhost:8000/api/v1/restaurants/R001/eta?customer_lat=13.0&customer_lng=77.6' -Headers $headers
+Invoke-RestMethod 'http://localhost:8000/api/v1/cart' -Headers $headers
+Invoke-RestMethod -Method Post 'http://localhost:8000/api/v1/cart/items' -Headers $headers -ContentType 'application/json' -Body '{"dish_id":"D0001","quantity":2}'
+Invoke-RestMethod 'http://localhost:8000/api/v1/cart/eta' -Headers $headers
+Invoke-RestMethod -Method Post 'http://localhost:8000/api/v1/orders' -Headers $headers -ContentType 'application/json' -Body '{"delivery_address":"12 Test Street, Bengaluru"}'
+Invoke-RestMethod 'http://localhost:8000/api/v1/orders' -Headers $headers
+```
+
+Cart add response shape:
+
+```json
+{
+  "id": "cart-uuid",
+  "status": "active",
+  "items": [{"dish_id":"D0001","dish_name":"Mysore Masala Dosa","restaurant_id":"R001","quantity":2,"unit_price":343,"subtotal":686}],
+  "item_count": 2,
+  "subtotal": 686,
+  "delivery_fee": 0,
+  "grand_total": 686,
+  "restaurant_ids": ["R001"]
+}
+```
+
+Order response shape:
+
+```json
+{
+  "id": "order-uuid",
+  "status": "pending",
+  "delivery_address": "12 Test Street, Bengaluru",
+  "total_amount": 686,
+  "items": [{"dish_id":"D0001","dish_name":"Mysore Masala Dosa","restaurant_id":"R001","quantity":2,"unit_price":343,"subtotal":686}],
+  "created_at": "2026-12-25T00:00:00Z",
+  "updated_at": "2026-12-25T00:00:00Z"
+}
+```
+
 ## Database schema
 
 SQLAlchemy models live in `app/models/` and all tables use the PostgreSQL `foodpilot` schema:

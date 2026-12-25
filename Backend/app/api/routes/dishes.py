@@ -32,6 +32,13 @@ def list_dishes(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DishPage:
+    """List dishes with dietary, spice, price, restaurant, and text filters.
+
+    Requires Bearer auth. Profile diet/allergens are applied unless overridden
+    by explicit params. Query params: q, restaurant_id, diet, veg_type,
+    jain_only, spice_level, max_spice_level, min_price, max_price, price_band,
+    sort, order, limit, offset. Returns 200 page, 401 unauthenticated,
+    422 invalid params."""
     items, total = dish_service.list_dishes(
         db,
         restaurant_id=restaurant_id,
@@ -64,6 +71,8 @@ def get_dish(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DishOut:
+    """Get one dish by id. Requires Bearer auth. Returns 200, 401
+    unauthenticated, or 404 unknown dish."""
     dish = dish_service.get_dish(db, dish_id)
     if dish is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dish not found")

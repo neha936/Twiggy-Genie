@@ -31,6 +31,11 @@ def create_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> OrderOut:
+    """Place an order from the caller's active cart. Requires Bearer auth.
+    Body: delivery_address. Runs checkout in one transaction, recomputes prices,
+    snapshots unit_price, sets status pending, converts and clears the cart.
+    Returns 201 OrderOut; 400 empty cart/invalid rules; 409 closed restaurant;
+    401 unauthenticated."""
     try:
         return order_service.create_order(db, current_user, data)
     except (order_service.OrderError, cart_service.CartError) as exc:
@@ -44,6 +49,9 @@ def list_orders(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> OrderPage:
+    """List the caller's orders newest-first with pagination. Requires Bearer
+    auth. Query params: limit, offset. Returns 200 OrderPage; 401
+    unauthenticated; 422 invalid params."""
     items, total = order_service.list_orders(db, current_user, limit=limit, offset=offset)
     return OrderPage(items=items, total=total, limit=limit, offset=offset)
 
@@ -54,6 +62,8 @@ def get_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> OrderOut:
+    """Get one of the caller's orders by id. Requires Bearer auth. Returns 200
+    OrderOut; 401 unauthenticated; 404 unknown or foreign order."""
     try:
         return order_service.get_order(db, current_user, order_id)
     except order_service.OrderError as exc:
