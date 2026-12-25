@@ -94,7 +94,11 @@ From the repo root:
 .\Backend\venv\Scripts\python.exe -c "from Evals.runners import run_dataset, run_scenarios; run_dataset(); run_scenarios()"
 ```
 
-`Evals/` provides deterministic dataset/scenario evaluation, metrics, JSON/CSV/Markdown reports under `Evals/reports/`, and regression comparison. It does not modify `dataset/`, does not place real orders, and does not claim LLM accuracy because no provider is configured. See `Evals/README.md`.
+`Evals/` provides deterministic dataset/scenario evaluation by default, metrics, JSON/CSV/Markdown reports under `Evals/reports/`, and regression comparison. It does not modify `dataset/` or place real orders. Live Gemini evals are explicit opt-in only via `Evals/run_evals.py --suite llm` against a running backend. See `Evals/README.md`.
+
+## Agent chat
+
+The backend exposes `POST /api/v1/agent/chat` and `GET /api/v1/agent/health`. The React frontend includes a FoodPilot AI chat UI with login/register, conversation management, tool status, order preview display, and explicit order confirmation. Gemini keys stay server-side only.
 
 ## Frontend setup
 

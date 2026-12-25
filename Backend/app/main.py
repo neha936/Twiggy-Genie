@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, cart, dishes, eval, health, orders, profile, restaurants
+from app.api.routes import agent, auth, cart, dishes, eval, health, orders, profile, restaurants
 from app.core.config import get_settings
 from app.core.database import DatabaseUnavailableError
 
@@ -36,6 +36,7 @@ app.include_router(restaurants.router)
 app.include_router(dishes.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+app.include_router(agent.router)
 
 
 @app.exception_handler(DatabaseUnavailableError)

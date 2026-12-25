@@ -18,7 +18,7 @@ The backend is a single FastAPI application under `Backend/app/`:
 - `models/`: SQLAlchemy ORM models for users, profiles, restaurants, dishes, carts, and orders.
 - `schemas/`: Pydantic request/response schemas.
 - `services/`: business logic for authentication, profiles, users, restaurants, menus, carts, and orders.
-- `agent/`: AI agent orchestration inside the same backend.
+`app/agent/` implements the Gemini agent layer: `provider.py` is the HTTPX REST `generateContent` client with function calling and typed errors; `tool_registry.py` exposes the same eight tools as MCP through existing Backend services/guardrails; `conversation.py` keeps scoped in-memory history; `orchestrator.py` runs the bounded model/tool loop and enforces preview-then-explicit-approval order safety; `prompts.py`/`schemas.py`/`exceptions.py` hold instructions, API schemas, and errors. `POST /api/v1/agent/chat` and `GET /api/v1/agent/health` expose it. The key is read from `GEMINI_API_KEY` and is never logged, committed, or returned to clients.
 - `guardrails/`: reusable diet, allergen, budget, and prompt-injection checks for AI safety.
 - `seed/`: dataset import and verification utilities.
 - `simulator/`: order lifecycle simulation.
@@ -52,7 +52,7 @@ The dataset importer reads `dataset/restaurants.json` and `dataset/dishes.json`,
 
 ## Evals architecture
 
-`Evals/` is a deterministic evaluation framework. It loads read-only `dataset/` files, normalizes intent expectations without modifying source data, runs dataset and JSON scenario cases through pluggable predictors, and scores intent classification, entity extraction, tool selection/arguments, guardrails, workflows, safety, and responses. Metrics use stdlib-only P/R/F1 and rates; reports are generated as timestamped JSON/CSV/Markdown files under `Evals/reports/` plus `latest.*` pointers. A regression runner compares report JSON files for newly failing cases, fixed cases, and metric deltas. No LLM provider is configured, so deterministic mode does not claim LLM accuracy and does not place real orders.
+`Evals/` is a deterministic evaluation framework. It loads read-only `dataset/` files, normalizes intent expectations without modifying source data, runs dataset and JSON scenario cases through pluggable predictors, and scores intent classification, entity extraction, tool selection/arguments, guardrails, workflows, safety, and responses. Metrics use stdlib-only P/R/F1 and rates; reports are generated as timestamped JSON/CSV/Markdown files under `Evals/reports/` plus `latest.*` pointers. A regression runner compares report JSON files for newly failing cases, fixed cases, and metric deltas. No real orders are placed. Deterministic evals do not call Gemini even when `GEMINI_API_KEY` is configured, so they do not claim LLM accuracy.
 
 ## Dataset usage policy
 

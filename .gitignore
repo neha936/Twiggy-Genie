@@ -30,6 +30,7 @@ p4.txt
 p5.txt
 /p6.txt
 /p7.txt
+/p8.txt
 
 # Generated eval reports
 Evals/reports/eval_*.json

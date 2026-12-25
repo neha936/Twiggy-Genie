@@ -27,8 +27,18 @@ class Settings(BaseSettings):
     eta_handling_buffer_minutes: int = 10
     eta_fallback_travel_minutes: int = 20
     order_confirmation_ttl_seconds: int = 300
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_api_base: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_timeout_seconds: float = 30.0
+    agent_max_tool_iterations: int = 6
+    agent_max_history_messages: int = 40
+    agent_high_value_threshold: int = 2000
+    agent_conversation_ttl_seconds: int = 86400
+    agent_provider_retries: int = 2
+    agent_provider_backoff_seconds: float = 0.5
 
-    @field_validator("database_url", "jwt_secret", mode="before")
+    @field_validator("database_url", "jwt_secret", "gemini_api_key", mode="before")
     @classmethod
     def empty_values_become_none(cls, value: object) -> object:
         if value == "":

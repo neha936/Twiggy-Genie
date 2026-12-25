@@ -161,6 +161,25 @@ The importer is idempotent (`INSERT ... ON CONFLICT DO NOTHING`), validates reco
 - Budget checks: cart responses include `budget`/`budget_exceeded`; checkout rejects totals above the profile budget.
 - Injection screening: `detect_prompt_injection`/`screen_untrusted_text` flag prompt-injection patterns in untrusted text such as dataset descriptions; external text is always treated as data, never instructions.
 
+## Agent
+
+`app/agent/` implements the Gemini-powered assistant:
+
+- `provider.py`: HTTPX Gemini `generateContent` client with function calling, typed provider errors, bounded retries for idempotent generate calls, timeout/model config, and safe health checks.
+- `prompts.py` / `schemas.py` / `exceptions.py`: system instructions, API schemas, and typed errors.
+- `tool_registry.py`: the same eight tools as MCP (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`) mapped to existing Backend services/guardrails.
+- `conversation.py`: in-memory per-user conversation store with ownership checks and history limits.
+- `orchestrator.py`: bounded model/tool loop, argument validation, tool summaries, and order-confirmation gating.
+
+Endpoints:
+
+- `POST /api/v1/agent/chat` — Bearer auth; body `{ "message": "...", "conversation_id": null }`; returns `conversation_id`, concise `message`, safe `tool_calls`, `requires_confirmation`, `confirmation_id`, and `confirmation`.
+- `GET /api/v1/agent/health` — provider status/model without secrets.
+
+Order safety: `preview_order` creates the existing single-use confirmation; `place_order` executes only after deterministic explicit user approval of the pending preview. High-value previews require the total in the approval text. The model cannot approve orders or invent confirmation IDs.
+
+Configure `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_API_BASE`, `GEMINI_TIMEOUT_SECONDS`, and optional `AGENT_*` tuning in `Backend/.env`. Never commit real keys.
+
 ## Test
 
 ```powershell
