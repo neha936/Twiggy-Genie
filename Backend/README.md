@@ -20,7 +20,7 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and set `DATABASE_URL`, `JWT_SECRET`, and other values as needed. Never commit `.env`.
+Edit `.env` and set `DATABASE_URL`, `JWT_SECRET`, and other values as needed. Never commit `.env`. `JWT_EXPIRE_MINUTES` controls access-token lifetime (default `60`).
 
 For Supabase, use the Session Pooler URI from the dashboard and change the scheme to `postgresql+psycopg://`. The app enforces `sslmode=require` for Supabase hosts.
 
@@ -35,6 +35,12 @@ Endpoints:
 - `GET /`
 - `GET /health`
 - `GET /health/db`
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `GET /api/v1/auth/me`
+- `GET /api/v1/profile`
+- `PUT /api/v1/profile`
+- `POST /api/eval/token`
 - `GET /docs`
 
 ## Database schema
@@ -77,4 +83,4 @@ The importer is idempotent (`INSERT ... ON CONFLICT DO NOTHING`), validates reco
 pytest
 ```
 
-Tests cover health endpoints, model metadata/relationships/constraints, and dataset import validation.
+Tests cover health endpoints, model metadata/relationships/constraints, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, and schema normalization.

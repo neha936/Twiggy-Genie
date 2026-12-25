@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     database_url: str | None = None
     jwt_secret: str | None = None
     jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60
     frontend_url: str = "http://localhost:5173"
 
     @field_validator("database_url", "jwt_secret", mode="before")

@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import health
+from app.api.routes import auth, eval, health, profile
 from app.core.config import get_settings
 from app.core.database import DatabaseUnavailableError
 
@@ -29,6 +29,9 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(profile.router)
+app.include_router(eval.router)
 
 
 @app.exception_handler(DatabaseUnavailableError)

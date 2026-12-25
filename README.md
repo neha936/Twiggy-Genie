@@ -118,6 +118,7 @@ DEBUG=true
 DATABASE_URL=
 JWT_SECRET=
 JWT_ALGORITHM=HS256
+JWT_EXPIRE_MINUTES=60
 FRONTEND_URL=http://localhost:5173
 ```
 
@@ -134,6 +135,9 @@ API URLs:
 - API root: `http://localhost:8000/`
 - Health check: `http://localhost:8000/health`
 - Database health check: `http://localhost:8000/health/db`
+- Auth: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
+- Profile: `GET /api/v1/profile`, `PUT /api/v1/profile`
+- Eval token: `POST /api/eval/token`
 - Swagger UI: `http://localhost:8000/docs`
 - ReDoc: `http://localhost:8000/redoc`
 - OpenAPI JSON: `http://localhost:8000/openapi.json`
@@ -180,7 +184,7 @@ From `Backend/`:
 pytest
 ```
 
-Tests cover health endpoints, model metadata/relationships, and dataset import validation. Database tests use mocks and do not require production credentials.
+Tests cover health endpoints, model metadata/relationships, dataset import validation, password hashing/JWT handling, auth/profile/eval API flows, and schema normalization. API tests use the configured `DATABASE_URL` and clean up the temporary users they create.
 
 ## Dataset policy
 

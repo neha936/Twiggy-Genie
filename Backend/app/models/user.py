@@ -5,7 +5,17 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -50,7 +60,16 @@ class UserProfile(Base):
     """One-to-one profile data for a user."""
 
     __tablename__ = "user_profiles"
-    __table_args__ = {"schema": "foodpilot"}
+    __table_args__ = (
+        CheckConstraint(
+            "diet IS NULL OR diet IN ('veg', 'jain', 'eggetarian', 'nonveg')",
+            name="ck_user_profiles_diet",
+        ),
+        CheckConstraint(
+            "budget IS NULL OR budget > 0", name="ck_user_profiles_budget_positive"
+        ),
+        {"schema": "foodpilot"},
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -62,6 +81,7 @@ class UserProfile(Base):
     city: Mapped[str | None] = mapped_column(String(80), index=True)
     address: Mapped[str | None] = mapped_column(Text)
     diet: Mapped[str | None] = mapped_column(String(20))
+    budget: Mapped[int | None] = mapped_column(Integer)
     allergens: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )

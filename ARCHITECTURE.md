@@ -17,13 +17,15 @@ The backend is a single FastAPI application under `Backend/app/`:
 - `api/routes/`: HTTP routers grouped by domain.
 - `models/`: SQLAlchemy ORM models for users, profiles, restaurants, dishes, carts, and orders.
 - `schemas/`: Pydantic request/response schemas.
-- `services/`: business logic for users, restaurants, menus, carts, and orders.
+- `services/`: business logic for authentication, profiles, users, restaurants, menus, carts, and orders.
 - `agent/`: AI agent orchestration inside the same backend.
 - `guardrails/`: safety and policy controls for AI behavior.
 - `seed/`: dataset import and verification utilities.
 - `simulator/`: order lifecycle simulation.
 
 There is no separate AI backend. Authentication, restaurant/menu APIs, cart, orders, Gemini integration, agent orchestration, guardrails, seeding, and simulation live in this FastAPI application.
+
+Implemented authentication uses bcrypt password hashing and signed JWT bearer tokens. `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `GET/PUT /api/v1/profile`, and `POST /api/eval/token` are available. The eval endpoint creates a fresh isolated user/profile per request and returns only a JWT.
 
 ## MCP Server communication
 
