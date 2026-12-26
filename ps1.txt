@@ -1,0 +1,300 @@
+# FOODPILOT AI — COMPLETE SYSTEM INTEGRATION & END-TO-END CONNECTION
+
+Act as a Senior Full-Stack AI Engineer. Your task is to integrate and verify all existing FoodPilot AI components into one fully working application.
+
+## 1. Project Architecture
+
+First inspect the complete existing project structure.
+
+The project contains:
+
+- `Frontend/` — React + Vite (JavaScript/JSX)
+- `Backend/` — FastAPI, PostgreSQL, Gemini AI Agent
+- `MCP_Server/` — FastMCP server with 8 tools
+- `Evals/` — deterministic and LLM-based evaluation framework
+- `dataset/` — original Twiggy Genie dataset (READ-ONLY)
+
+Understand the existing implementation before making changes.
+
+## 2. Main Integration Objective
+
+Connect all four components:
+
+**Frontend → Backend → MCP Server → PostgreSQL**
+
+**Evals → Backend / MCP Server → Real application behaviour**
+
+Expected flow:
+
+1. User interacts with the React frontend.
+2. Frontend sends authenticated requests to FastAPI.
+3. FastAPI validates JWT and identifies the user.
+4. Gemini Agent processes the user's request.
+5. Agent invokes the existing MCP tools.
+6. MCP tools execute existing backend business logic.
+7. Backend reads or updates PostgreSQL.
+8. Results return through MCP → Agent → Backend → Frontend.
+9. Frontend displays responses, tool activity, restaurant results and cart updates.
+
+Do not create duplicate business logic.
+
+## 3. Frontend ↔ Backend Integration
+
+Audit every existing frontend API call.
+
+Verify and connect:
+
+- Registration and login
+- JWT token storage and authorization
+- Current user/profile
+- AI Agent chat
+- Restaurant search
+- Restaurant details
+- Menu and dish search
+- Cart operations
+- Cart total and delivery fee
+- Order preview
+- Order confirmation
+- Order history
+- Order tracking
+- Order cancellation
+
+Use the existing FastAPI endpoint paths and actual Pydantic request/response schemas.
+
+Requirements:
+
+- Use a centralized API client.
+- Attach Bearer JWT automatically to protected requests.
+- Handle 401, 403, 404, 409, 422 and 500 errors.
+- Add proper loading, empty and error states.
+- Never expose Gemini API keys or database credentials in frontend code.
+- Never hardcode fake restaurant, dish, cart or order data.
+- Preserve existing authentication and working UI.
+
+## 4. Backend ↔ MCP Integration
+
+Verify the connection between FastAPI Agent and the MCP server.
+
+Existing MCP tools:
+
+1. `search_restaurants`
+2. `get_menu`
+3. `add_to_cart`
+4. `view_cart`
+5. `preview_order`
+6. `place_order`
+7. `track_order`
+8. `cancel_order`
+
+Verify:
+
+- MCP server starts successfully.
+- FastAPI Agent can discover all eight tools.
+- Gemini receives valid tool declarations.
+- Tool arguments are validated.
+- User JWT/context is propagated securely.
+- MCP tools execute using the existing backend services.
+- Tool results return correctly to Gemini.
+- Tool errors are handled without crashing the conversation.
+- Users cannot access another user's cart or orders.
+
+Do not duplicate MCP business logic inside the Agent.
+
+## 5. Agent ↔ Frontend Integration
+
+Connect the existing AI Agent interface with the actual backend.
+
+Verify:
+
+- User messages reach `POST /api/v1/agent/chat`.
+- Conversation IDs are maintained.
+- Previous conversation context works according to the existing backend implementation.
+- Actual tool-call summaries are displayed.
+- Restaurant and dish results render correctly.
+- Cart updates are reflected in the frontend.
+- Confirmation prompts are displayed when required.
+- Agent errors are visible and understandable.
+
+Particle Agent visual states should represent actual application events:
+
+- Idle: waiting for user
+- Listening: user is entering a request
+- Thinking: Gemini is processing
+- Researching: restaurant or menu search is running
+- Reading: tool results are being processed
+- Speaking: response is being displayed
+- Error: request or tool failed
+
+Do not use random animation states or fake tool activity.
+
+Important: Inspect whether the backend actually supports SSE or WebSocket streaming. If it only returns JSON, integrate the existing JSON API correctly. Do not pretend that streaming exists.
+
+## 6. Order Safety and Confirmation
+
+Verify the complete two-step order workflow:
+
+1. User requests an order.
+2. Agent calls `preview_order`.
+3. Frontend displays the order summary.
+4. User explicitly approves.
+5. Backend validates the confirmation ID and cart fingerprint.
+6. Agent calls `place_order`.
+7. Backend creates the order transactionally.
+8. Frontend displays the confirmed order.
+
+For orders above ₹2,000, verify the additional confirmation requirement.
+
+Test expired confirmation IDs, replay attempts, modified carts and cross-user access.
+
+Never allow the AI model to place an order without explicit user approval.
+
+## 7. Evals Integration
+
+Audit the existing `Evals/` framework.
+
+Connect evaluation scenarios to the actual application implementation.
+
+Verify:
+
+- Deterministic intent evaluation.
+- MCP tool execution.
+- Agent conversation behaviour.
+- Diet restrictions.
+- Allergen restrictions.
+- Budget restrictions.
+- Order confirmation safety.
+- Prompt injection handling.
+- Clarifying questions.
+- Alternative recommendations.
+
+Run the existing deterministic and LLM evaluation suites.
+
+Important:
+- Do not change expected results simply to make tests pass.
+- Do not use mock MCP responses for tests claiming to validate live integration.
+- Separate unit tests, integration tests and live Gemini evaluations.
+- Do not make unnecessary paid Gemini API calls.
+- Preserve the original evaluation dataset.
+
+Generate an integration report showing pass/fail results for each scenario.
+
+## 8. End-to-End Test Scenarios
+
+Run these workflows using real application components:
+
+**Scenario A — Restaurant Search**
+User: "Find good vegetarian restaurants in my city."
+
+Expected: Frontend → Backend → Agent → MCP search → Database → Frontend.
+
+**Scenario B — Menu Search**
+User: "Show me paneer dishes."
+
+Expected: Agent discovers relevant dishes and displays real database results.
+
+**Scenario C — Add to Cart**
+User: "Add two paneer dishes to my cart."
+
+Expected: MCP updates the database-backed cart and frontend shows the updated quantity and total.
+
+**Scenario D — Budget Restriction**
+User requests food beyond their configured budget.
+
+Expected: Backend guardrails reject the request or offer a suitable alternative.
+
+**Scenario E — Allergen Restriction**
+User has declared allergens in their profile.
+
+Expected: Restricted dishes are excluded or rejected according to existing guardrails.
+
+**Scenario F — Order Confirmation**
+User asks to place an order.
+
+Expected: Preview → Explicit user approval → Confirmation validation → Order creation.
+
+**Scenario G — Order Tracking**
+User asks: "Where is my order?"
+
+Expected: Agent invokes `track_order` and displays the actual order status.
+
+**Scenario H — Order Cancellation**
+User asks to cancel an eligible order.
+
+Expected: Agent obtains explicit cancellation intent and invokes `cancel_order`.
+
+## 9. Startup and Configuration
+
+Inspect existing environment variables and startup commands.
+
+Create or update documentation for running all components locally.
+
+Suggested local services:
+
+- Frontend: `http://localhost:5173`
+- FastAPI Backend: `http://127.0.0.1:8001` (or verified configured port)
+- FastAPI Docs: `/docs`
+- MCP Server: `http://127.0.0.1:8100/mcp`
+
+Verify actual ports and configurations before documenting them.
+
+Provide separate PowerShell commands for starting each service.
+
+Check CORS, API base URL, MCP URL, database connectivity and environment configuration.
+
+Never print `.env` secrets in logs or reports.
+
+## 10. Final Verification
+
+Run:
+
+- Frontend production build
+- Backend complete test suite
+- MCP test suite
+- Evals test suite
+- Integration tests
+- Available end-to-end scenarios
+
+Check for:
+- Broken API calls
+- Incorrect endpoint paths
+- Authentication issues
+- CORS errors
+- MCP connection failures
+- Incorrect response schemas
+- Duplicate business logic
+- Missing frontend error handling
+- Database transaction issues
+
+Fix integration bugs without unnecessarily rewriting working modules.
+
+## 11. Strict Rules
+
+- JavaScript + JSX only in frontend.
+- Do not introduce TypeScript.
+- No Docker.
+- No Prisma.
+- Do not modify original dataset files.
+- Do not expose API keys or database credentials.
+- Do not replace real backend data with mock data.
+- Do not rewrite existing working modules without a clear reason.
+- Do not weaken security or guardrails to pass tests.
+- Do not push to GitHub.
+- Do not commit changes without permission.
+
+## 12. Final Report
+
+At completion, provide:
+
+1. Components successfully connected.
+2. Actual request/response flow.
+3. API endpoints verified.
+4. MCP tools verified.
+5. Evals results.
+6. End-to-end scenario results.
+7. Frontend build result.
+8. Backend, MCP and Evals test counts.
+9. Bugs discovered and fixed.
+10. Remaining limitations.
+11. Exact commands to start all services.
+
+**Final Goal:** FoodPilot AI should work as one integrated AI-powered food ordering application, not as four separate projects.

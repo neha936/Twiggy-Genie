@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Pilot AI — Order Food Faster with Your AI Craving Co-Pilot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brandOrange: '#fc8019',
+            brandRed: '#ef4444',
+            charcoal: '#1c1c1c',
+            freshGreen: '#10b981',
+          },
+          boxShadow: {
+            soft: '0 8px 30px rgba(0, 0, 0, 0.06)',
+            card: '0 4px 20px rgba(28, 28, 28, 0.07)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #1c1c1c;
+      overflow-x: hidden;
+    }
+    /* Hide scrollbar for horizontal category carousel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Veg / Non-Veg Dot Indicator */
+    .veg-dot {
+      width: 14px; height: 14px; border: 1.5px solid #10b981; border-radius: 3px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: #fff;
+    }
+    .veg-dot::after {
+      content: ''; width: 6px; height: 6px; border-radius: 9999px; background: #10b981;
+    }
+    .nonveg-dot {
+      width: 14px; height: 14px; border: 1.5px solid #ef4444; border-radius: 3px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: #fff;
+    }
+    .nonveg-dot::after {
+      content: ''; width: 6px; height: 6px; border-radius: 9999px; background: #ef4444;
+    }
+    /* Slide-over drawer transitions */
+    #cart-drawer.open { transform: translateX(0); }
+    #cart-backdrop.open { opacity: 1; pointer-events: auto; }
+    .active-cat-ring {
+      box-shadow: 0 0 0 3px #fff, 0 0 0 6px #fc8019;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+  <!-- 1. STICKY TOP NAVBAR -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 md:h-[72px] gap-3">
+        
+        <!-- Logo + Location Dropdown -->
+        <div class="flex items-center gap-3 md:gap-5 shrink-0">
+          <a href="#top" class="flex items-center gap-2 group">
+            <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-gradient-to-br from-brandOrange to-brandRed flex items-center justify-center shadow-md shadow-orange-500/25 group-hover:scale-105 transition-transform">
+              <i data-lucide="flame" class="w-5 h-5 text-white fill-white/20"></i>
+            </div>
+            <div class="hidden sm:block leading-tight">
+              <span class="font-display font-extrabold text-lg text-charcoal tracking-tight">Food Pilot</span>
+              <span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-orange-100 text-brandOrange">AI</span>
+            </div>
+          </a>
+
+          <!-- Location Selector -->
+          <div class="relative hidden lg:flex items-center gap-1.5 pl-4 border-l border-slate-200">
+            <i data-lucide="map-pin" class="w-4 h-4 text-brandOrange shrink-0"></i>
+            <select id="location-select" aria-label="Select Delivery Location" class="bg-transparent text-sm font-semibold text-charcoal focus:outline-none cursor-pointer pr-1 max-w-[190px] truncate">
+              <option value="Sohna Road, Gurugram">Sohna Road, Gurugram</option>
+              <option value="Cyber Hub, DLF Phase 2">Cyber Hub, DLF Phase 2</option>
+              <option value="Indiranagar, Bengaluru">Indiranagar, Bengaluru</option>
+              <option value="Connaught Place, Delhi">Connaught Place, Delhi</option>
+              <option value="Bandra West, Mumbai">Bandra West, Mumbai</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Search Bar -->
+        <div class="flex-1 max-w-md mx-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input 
+              id="nav-search-input" 
+              type="text" 
+              placeholder="Search for biryani, pizza, paneer, or ask Food Pilot AI..." 
+              class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-brandOrange/60 focus:ring-2 focus:ring-orange-500/15 text-xs sm:text-sm text-charcoal placeholder-slate-500 focus:outline-none transition-all"
+            />
+            <button id="clear-search-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-charcoal" aria-label="Clear search">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Nav Links & Cart -->
+        <nav class="flex items-center gap-2 sm:gap-4 shrink-0">
+          <a href="#ai-pilot" class="hidden md:inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-brandOrange transition-colors">
+            <i data-lucide="sparkles" class="w-4 h-4 text-brandOrange"></i> AI Pilot
+          </a>
+          <a href="#offers" class="hidden md:inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-brandOrange transition-colors">
+            <i data-lucide="badge-percent" class="w-4 h-4 text-brandRed"></i> Offers
+          </a>
+          <button id="open-signin-btn" class="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-brandOrange transition-colors">
+            <i data-lucide="user" class="w-4 h-4"></i> Sign In
+          </button>
+          <button id="open-cart-btn" class="relative inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-charcoal hover:bg-brandOrange text-white text-xs sm:text-sm font-bold transition-colors shadow-sm">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Cart</span>
+            <span id="cart-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-brandOrange text-white text-[11px] font-extrabold transition-all">0</span>
+          </button>
+        </nav>
+
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- 2. HERO BANNER (SWIGGY/ZOMATO VIBE + AI TWIST) -->
+    <section class="relative w-full overflow-hidden bg-charcoal">
+      <!-- Background Rich Food Image -->
+      <img 
+        src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1800&q=80" 
+        alt="Delicious Indian and global feast" 
+        class="absolute inset-0 w-full h-full object-cover opacity-55 scale-105"
+        onerror="this.src='https://placehold.co/1600x700/1c1c1c/fc8019?text=Food+Pilot+AI'"
+      />
+      <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black/80"></div>
+
+      <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 text-center">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-semibold mb-5">
+          <span class="w-2 h-2 rounded-full bg-freshGreen animate-pulse"></span>
+          Delivering lightning-fast to <span id="hero-location-label" class="text-amber-300 font-bold">Sohna Road, Gurugram</span>
+        </div>
+
+        <h1 class="font-display font-extrabold text-3xl sm:text-5xl lg:text-6xl text-white leading-[1.12] tracking-tight mb-4">
+          Craving something great?<br />
+          Let <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-brandOrange to-brandRed">Food Pilot AI</span> order it.
+        </h1>
+        <p class="text-sm sm:text-lg text-slate-200 max-w-2xl mx-auto mb-8">
+          Discover the best biryani, bowls, pizzas &amp; thalis near you—or tell our AI your mood and budget for an instant personalized match.
+        </p>
+
+        <!-- Integrated AI Craving Prompt Bar -->
+        <form id="hero-ai-form" class="max-w-2xl mx-auto bg-white p-2 rounded-2xl shadow-2xl flex flex-col sm:flex-row gap-2 mb-5">
+          <div class="flex-1 flex items-center gap-2.5 pl-3">
+            <i data-lucide="sparkles" class="w-5 h-5 text-brandOrange shrink-0"></i>
+            <input 
+              id="hero-ai-input" 
+              type="text" 
+              placeholder='Try: "Spicy dinner under ₹250" or "High-protein gym lunch"' 
+              class="w-full py-2.5 text-sm text-charcoal placeholder-slate-400 focus:outline-none bg-transparent"
+            />
+          </div>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-brandOrange to-brandRed hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shrink-0 transition-all shadow-md shadow-orange-500/25">
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            Find with AI
+          </button>
+        </form>
+
+        <!-- Quick Craving Chips -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" class="hero-chip px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-brandOrange backdrop-blur-md border border-white/25 text-white text-xs font-semibold transition-all" data-query="spicy dinner">
+            🌶️ Spicy dinner under ₹250
+          </button>
+          <button type="button" class="hero-chip px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-brandOrange backdrop-blur-md border border-white/25 text-white text-xs font-semibold transition-all" data-query="protein bowl">
+            💪 High-protein gym lunch
+          </button>
+          <button type="button" class="hero-chip px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-brandOrange backdrop-blur-md border border-white/25 text-white text-xs font-semibold transition-all" data-query="pizza burger">
+            🧀 Late night cheesy snacks
+          </button>
+          <button type="button" class="hero-chip px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-brandOrange backdrop-blur-md border border-white/25 text-white text-xs font-semibold transition-all" data-query="dessert">
+            🍰 Sweet craving
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. "WHAT'S ON YOUR MIND?" CIRCULAR CATEGORY CAROUSEL -->
+    <section class="bg-white border-b border-slate-200/70 py-8 sm:py-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="font-display font-extrabold text-xl sm:text-2xl text-charcoal">What's on your mind?</h2>
+          <button id="reset-category-btn" class="text-xs sm:text-sm font-bold text-brandOrange hover:underline">View All</button>
+        </div>
+        <div id="category-carousel" class="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar pb-2">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TOP OFFERS & COUPON STRIP -->
+    <section id="offers" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-4">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="font-display font-extrabold text-xl sm:text-2xl text-charcoal flex items-center gap-2">
+          <i data-lucide="badge-percent" class="w-6 h-6 text-brandRed"></i>
+          Top Offers for You
+        </h2>
+        <span class="text-xs font-medium text-slate-500 hidden sm:inline">Tap any coupon to copy</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Offer 1 -->
+        <button onclick="copyCoupon('PILOT50')" class="text-left group relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 p-5 text-white shadow-card hover:-translate-y-0.5 transition-all">
+          <div class="relative z-10 flex items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold uppercase tracking-wider mb-1.5">Most Popular</span>
+              <h3 class="font-display font-extrabold text-lg">50% OFF up to ₹100</h3>
+              <p class="text-xs text-orange-100 mt-0.5">Use code <strong class="text-white underline decoration-dashed">PILOT50</strong> • Min ₹199</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:bg-white/30 transition-colors">
+              <i data-lucide="copy" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </button>
+
+        <!-- Offer 2 -->
+        <button onclick="copyCoupon('FREEDEL')" class="text-left group relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 p-5 text-white shadow-card hover:-translate-y-0.5 transition-all">
+          <div class="relative z-10 flex items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold uppercase tracking-wider mb-1.5">AI Exclusive</span>
+              <h3 class="font-display font-extrabold text-lg">FREE DELIVERY</h3>
+              <p class="text-xs text-emerald-100 mt-0.5">On all AI Picks above ₹299</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:bg-white/30 transition-colors">
+              <i data-lucide="bike" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </button>
+
+        <!-- Offer 3 -->
+        <button onclick="copyCoupon('FIT120')" class="text-left group relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-800 to-slate-900 p-5 text-white shadow-card hover:-translate-y-0.5 transition-all sm:col-span-2 lg:col-span-1">
+          <div class="relative z-10 flex items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded bg-brandOrange/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-1.5">Healthy Bowls</span>
+              <h3 class="font-display font-extrabold text-lg">Flat ₹120 OFF on Bowls</h3>
+              <p class="text-xs text-slate-300 mt-0.5">Use code <strong class="text-white underline decoration-dashed">FIT120</strong> • Min ₹349</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0 group-hover:bg-white/20 transition-colors">
+              <i data-lucide="copy" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. FILTER BAR & "TOP PICKS NEAR YOU" GRID -->
+    <section id="menu-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 id="grid-heading" class="font-display font-extrabold text-2xl sm:text-3xl text-charcoal">
+            Top Picks Near <span id="grid-location-text">Sohna Road, Gurugram</span>
+          </h2>
+          <p id="results-count" class="text-xs sm:text-sm text-slate-500 mt-0.5">Showing 9 restaurants &amp; signature meals</p>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button data-filter="all" class="filter-pill px-4 py-2 rounded-full text-xs font-bold bg-charcoal text-white border border-charcoal shrink-0 transition-all">All</button>
+          <button data-filter="veg" class="filter-pill px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brandOrange shrink-0 transition-all">Pure Veg</button>
+          <button data-filter="rating4" class="filter-pill px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brandOrange shrink-0 transition-all">Rating 4.0+</button>
+          <button data-filter="fast" class="filter-pill px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brandOrange shrink-0 transition-all">Under 30 mins</button>
+          <button data-filter="offers" class="filter-pill px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-brandOrange shrink-0 transition-all">Offers</button>
+          <button data-filter="ai" class="filter-pill px-4 py-2 rounded-full text-xs font-bold bg-orange-50 text-brandOrange border border-orange-200 hover:bg-orange-100 shrink-0 transition-all flex items-center gap-1">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Top Match
+          </button>
+        </div>
+      </div>
+
+      <!-- Restaurant / Meal Cards Grid -->
+      <div id="dishes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200">
+        <div class="w-16 h-16 rounded-2xl bg-orange-50 flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="utensils-crossed" class="w-8 h-8 text-brandOrange"></i>
+        </div>
+        <h3 class="font-display font-bold text-xl text-charcoal mb-1">No matching dishes found</h3>
+        <p class="text-sm text-slate-500 mb-5">Try clearing your search or switching filters.</p>
+        <button onclick="resetAllFilters()" class="px-5 py-2.5 rounded-xl bg-brandOrange text-white text-sm font-bold hover:opacity-90 transition-opacity">Reset All Filters</button>
+      </div>
+    </section>
+
+    <!-- 6. FOOD PILOT AI ASSISTANT BANNER (INTERACTIVE MEAL PLANNER) -->
+    <section id="ai-pilot" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="rounded-3xl bg-gradient-to-br from-charcoal via-slate-900 to-slate-800 text-white overflow-hidden shadow-2xl border border-slate-700/50">
+        <div class="grid lg:grid-cols-12 gap-8 p-6 sm:p-10 items-center">
+          
+          <!-- Left Controls -->
+          <div class="lg:col-span-6 space-y-5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brandOrange/20 border border-brandOrange/40 text-amber-300 text-xs font-bold">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Food Pilot AI Concierge
+            </span>
+            <h2 class="font-display font-extrabold text-3xl sm:text-4xl leading-tight">
+              Can't decide what to eat?<br />
+              <span class="text-brandOrange">Build an instant AI combo.</span>
+            </h2>
+            <p class="text-slate-300 text-sm sm:text-base">
+              Pick your mood, budget, and diet—our AI matches the highest-rated main, side, and drink near you with savings baked in.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">Mood</label>
+                <select id="ai-mood" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-sm text-white focus:outline-none focus:border-brandOrange">
+                  <option value="comfort">Comfort &amp; Spicy</option>
+                  <option value="fit">High-Protein Fit</option>
+                  <option value="party">Party / Cheesy</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">Budget</label>
+                <select id="ai-budget" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-sm text-white focus:outline-none focus:border-brandOrange">
+                  <option value="300">Under ₹300</option>
+                  <option value="500" selected>Under ₹500</option>
+                  <option value="800">Under ₹800</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">Diet</label>
+                <select id="ai-diet" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-sm text-white focus:outline-none focus:border-brandOrange">
+                  <option value="any">Veg &amp; Non-Veg</option>
+                  <option value="veg">Pure Veg Only</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="generate-combo-btn" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-brandOrange to-brandRed hover:opacity-95 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-500/25 transition-all">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              Generate My Meal Plan
+            </button>
+          </div>
+
+          <!-- Right Curated Combo Card -->
+          <div class="lg:col-span-6">
+            <div id="ai-combo-result" class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-5 sm:p-6">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. MOBILE APP DOWNLOAD BANNER -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="rounded-3xl bg-gradient-to-r from-orange-50 via-white to-red-50 border border-orange-200/70 p-8 sm:p-12 grid md:grid-cols-12 gap-8 items-center">
+        <div class="md:col-span-7 space-y-4">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-brandOrange">Get the Experience</span>
+          <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-charcoal">
+            Get the <span class="text-brandOrange">Food Pilot AI</span> App
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base max-w-lg">
+            Enjoy faster voice ordering, real-time GPS tracking, exclusive app-only coupon drops, and personalized daily meal plans in your pocket.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button onclick="showToast('Google Play link sent! Check your device.')" class="inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-charcoal hover:bg-slate-800 text-white transition-colors">
+              <i data-lucide="play" class="w-5 h-5 text-freshGreen fill-freshGreen"></i>
+              <div class="text-left leading-tight">
+                <p class="text-[10px] text-slate-300">GET IT ON</p>
+                <p class="text-sm font-bold">Google Play</p>
+              </div>
+            </button>
+            <button onclick="showToast('App Store link sent! Check your device.')" class="inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-charcoal hover:bg-slate-800 text-white transition-colors">
+              <i data-lucide="smartphone" class="w-5 h-5 text-white"></i>
+              <div class="text-left leading-tight">
+                <p class="text-[10px] text-slate-300">Download on the</p>
+                <p class="text-sm font-bold">App Store</p>
+              </div>
+            </button>
+          </div>
+        </div>
+        <!-- Mock Phone Preview -->
+        <div class="md:col-span-5 flex justify-center">
+          <div class="w-60 rounded-[2.2rem] bg-charcoal p-2.5 shadow-2xl border-4 border-slate-800">
+            <div class="bg-white rounded-[1.7rem] overflow-hidden">
+              <div class="h-5 bg-charcoal w-24 mx-auto rounded-b-xl"></div>
+              <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-display font-extrabold text-xs text-charcoal">Food Pilot AI</span>
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-bold">LIVE</span>
+                </div>
+                <div class="rounded-xl bg-orange-50 border border-orange-200 p-2.5">
+                  <p class="text-[10px] font-bold text-brandOrange">98% AI Match</p>
+                  <p class="text-xs font-extrabold text-charcoal mt-0.5">Hyderabadi Dum Biryani</p>
+                  <p class="text-[10px] text-slate-500">₹249 • Arriving in 22 mins</p>
+                </div>
+                <img src="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=400&q=80" alt="App preview biryani" class="w-full h-24 object-cover rounded-xl" />
+                <div class="w-full py-2 rounded-lg bg-brandOrange text-white text-center text-[11px] font-bold">Track Live Order →</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER (ZOMATO/SWIGGY STYLE) -->
+  <footer class="bg-charcoal text-slate-300 pt-14 pb-10 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-8 pb-10 border-b border-slate-800">
+        <div class="col-span-2 md:col-span-2 space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brandOrange to-brandRed flex items-center justify-center">
+              <i data-lucide="flame" class="w-5 h-5 text-white"></i>
+            </div>
+            <span class="font-display font-extrabold text-xl text-white">Food Pilot <span class="text-brandOrange">AI</span></span>
+          </div>
+          <p class="text-xs text-slate-400 max-w-xs leading-relaxed">
+            India's smartest AI-powered food discovery &amp; ordering marketplace. Faster cravings, better nutrition, and unbeatable local deals.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-white text-sm mb-3">Company</h4>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li><a href="#top" class="hover:text-white transition-colors">About Us</a></li>
+            <li><a href="#ai-pilot" class="hover:text-white transition-colors">AI Concierge</a></li>
+            <li><a href="#offers" class="hover:text-white transition-colors">Offers &amp; Coupons</a></li>
+            <li><a href="#top" class="hover:text-white transition-colors">Careers</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-white text-sm mb-3">We Deliver To</h4>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li><a href="#top" class="hover:text-white transition-colors">Gurugram</a></li>
+            <li><a href="#top" class="hover:text-white transition-colors">Delhi NCR</a></li>
+            <li><a href="#top" class="hover:text-white transition-colors">Bengaluru</a></li>
+            <li><a href="#top" class="hover:text-white transition-colors">Mumbai</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-white text-sm mb-3">Connect</h4>
+          <div class="flex items-center gap-3">
+            <a href="#top" aria-label="Instagram" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-brandOrange flex items-center justify-center text-white transition-colors">
+              <i data-lucide="instagram" class="w-4 h-4"></i>
+            </a>
+            <a href="#top" aria-label="Twitter" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-brandOrange flex items-center justify-center text-white transition-colors">
+              <i data-lucide="twitter" class="w-4 h-4"></i>
+            </a>
+            <a href="#top" aria-label="LinkedIn" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-brandOrange flex items-center justify-center text-white transition-colors">
+              <i data-lucide="linkedin" class="w-4 h-4"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-6 text-center text-xs text-slate-500">
+        © 2026 Food Pilot AI Technologies Pvt. Ltd. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <!-- 7. SLIDE-OVER CART DRAWER -->
+  <div id="cart-backdrop" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300"></div>
+  <aside id="cart-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <!-- Drawer Header -->
+    <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+      <div>
+        <h3 class="font-display font-extrabold text-lg text-charcoal">Your Cart</h3>
+        <p id="cart-subtitle" class="text-xs text-slate-500">0 items added</p>
+      </div>
+      <button id="close-cart-btn" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-charcoal transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Items -->
+    <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-4">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Drawer Footer (Promo + Bill Summary) -->
+    <div id="cart-footer" class="border-t border-slate-200 p-5 bg-slate-50 space-y-4">
+      <!-- Promo Code Input -->
+      <form id="promo-form" class="flex gap-2">
+        <input id="promo-input" type="text" placeholder="Enter coupon (try PILOT50)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold uppercase focus:outline-none focus:border-brandOrange" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-charcoal hover:bg-brandOrange text-white text-xs font-bold transition-colors">Apply</button>
+      </form>
+      <p id="promo-msg" class="hidden text-xs font-semibold text-freshGreen -mt-2"></p>
+
+      <!-- Bill Details -->
+      <div class="space-y-1.5 text-xs text-slate-600">
+        <div class="flex justify-between"><span>Item Total</span><span id="bill-subtotal" class="font-semibold text-charcoal">₹0</span></div>
+        <div class="flex justify-between"><span>Delivery Fee <span class="text-freshGreen">(Free above ₹299)</span></span><span id="bill-delivery" class="font-semibold text-charcoal">₹0</span></div>
+        <div id="bill-discount-row" class="hidden flex justify-between text-freshGreen font-semibold"><span>Coupon Discount</span><span id="bill-discount">-₹0</span></div>
+        <div class="flex justify-between"><span>Taxes &amp; Charges (5%)</span><span id="bill-taxes" class="font-semibold text-charcoal">₹0</span></div>
+        <div class="flex justify-between pt-2 border-t border-slate-200 text-sm font-extrabold text-charcoal">
+          <span>To Pay</span>
+          <span id="bill-total">₹0</span>
+        </div>
+      </div>
+
+      <button id="place-order-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brandOrange to-brandRed text-white font-display font-bold text-sm shadow-lg shadow-orange-500/25 hover:opacity-95 transition-opacity">
+        Place Order • <span id="pay-btn-amount">₹0</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- SIGN IN MODAL -->
+  <div id="signin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-extrabold text-xl text-charcoal">Sign In</h3>
+        <button id="close-signin-btn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-5">Enter your mobile number to get instant OTP &amp; unlock Food Pilot AI offers.</p>
+      <form id="signin-form" class="space-y-4">
+        <div class="flex items-center border border-slate-200 rounded-xl px-3 py-2.5 focus-within:border-brandOrange">
+          <span class="text-sm font-bold text-slate-500 pr-2 border-r border-slate-200 mr-2">+91</span>
+          <input type="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="98765 43210" class="w-full text-sm font-semibold focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-brandOrange hover:bg-orange-600 text-white text-sm font-bold transition-colors">Continue</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- LIVE ORDER TRACKING MODAL -->
+  <div id="tracking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="check-circle-2" class="w-9 h-9 text-freshGreen"></i>
+      </div>
+      <h3 class="font-display font-extrabold text-2xl text-charcoal mb-1">Order Confirmed!</h3>
+      <p class="text-xs text-slate-500 mb-5">Order #FP-<span id="order-id-num">8421</span> • Arriving in <strong>24 mins</strong></p>
+
+      <div class="text-left space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-5 text-xs">
+        <div class="flex items-center gap-3 font-semibold text-freshGreen">
+          <span class="w-2.5 h-2.5 rounded-full bg-freshGreen"></span>
+          Order received by kitchen
+        </div>
+        <div class="flex items-center gap-3 font-semibold text-brandOrange">
+          <span class="w-2.5 h-2.5 rounded-full bg-brandOrange animate-pulse"></span>
+          Chef is preparing your fresh meal
+        </div>
+        <div class="flex items-center gap-3 text-slate-400">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+          Rider on the way to your location
+        </div>
+      </div>
+
+      <button id="close-tracking-btn" class="w-full py-3 rounded-xl bg-charcoal hover:bg-brandOrange text-white text-sm font-bold transition-colors">
+        Back to Exploring
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-full bg-charcoal text-white text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-freshGreen"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    // ---------- DATA ----------
+    const categories = [
+      { id: 'all', name: 'All', img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=200&q=80' },
+      { id: 'Biryani', name: 'Biryani', img: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=200&q=80' },
+      { id: 'Pizza', name: 'Pizza', img: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=200&q=80' },
+      { id: 'North Indian', name: 'North Indian', img: 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=200&q=80' },
+      { id: 'Burgers', name: 'Burgers', img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=200&q=80' },
+      { id: 'South Indian', name: 'South Indian', img: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=200&q=80' },
+      { id: 'Chinese', name: 'Chinese', img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?auto=format&fit=crop&w=200&q=80' },
+      { id: 'Healthy Bowls', name: 'Healthy Bowls', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80' },
+      { id: 'Desserts', name: 'Desserts', img: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=200&q=80' },
+      { id: 'Thali', name: 'Thali', img: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=200&q=80' },
+    ];
+
+    const dishes = [
+      {
+        id: 1, name: 'Hyderabadi Royal Dum Biryani', restaurant: 'Biryani Blues AI Kitchen',
+        category: 'Biryani', price: 249, costForTwo: 450, rating: 4.6, time: 24,
+        isVeg: false, discount: '50% OFF up to ₹100', aiMatch: 98,
+        cuisines: 'Biryani, Mughlai, Spicy',
+        img: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 2, name: 'Farmhouse Cheese Burst Pizza', restaurant: 'Oven Story Express',
+        category: 'Pizza', price: 289, costForTwo: 500, rating: 4.4, time: 26,
+        isVeg: true, discount: '60% OFF up to ₹120', aiMatch: 95,
+        cuisines: 'Pizza, Italian, Cheesy',
+        img: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 3, name: 'Smoky Paneer Tikka Masala Bowl', restaurant: 'Punjab Grill Express',
+        category: 'North Indian', price: 229, costForTwo: 400, rating: 4.5, time: 21,
+        isVeg: true, discount: '40% OFF up to ₹80', aiMatch: 97,
+        cuisines: 'North Indian, Spicy, Paneer',
+        img: 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 4, name: 'High-Protein Quinoa & Grill Bowl', restaurant: 'EatFit Pilot Bowls',
+        category: 'Healthy Bowls', price: 279, costForTwo: 520, rating: 4.7, time: 19,
+        isVeg: true, discount: 'Flat ₹120 OFF', aiMatch: 99,
+        cuisines: 'Healthy, Protein, Salad',
+        img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 5, name: 'Crispy Double Cheese Burger Meal', restaurant: 'Burger Singh Craft',
+        category: 'Burgers', price: 199, costForTwo: 350, rating: 4.3, time: 22,
+        isVeg: false, discount: 'Free Fries on ₹299', aiMatch: 92,
+        cuisines: 'Burgers, Fast Food, Cheesy',
+        img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 6, name: 'Mysore Masala Dosa & Filter Coffee', restaurant: 'Sagar Ratna Heritage',
+        category: 'South Indian', price: 179, costForTwo: 320, rating: 4.5, time: 25,
+        isVeg: true, discount: '20% OFF', aiMatch: 91,
+        cuisines: 'South Indian, Dosa, Breakfast',
+        img: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 7, name: 'Steamed Darjeeling Momos Platter', restaurant: 'Wow! Momo Station',
+        category: 'Chinese', price: 169, costForTwo: 300, rating: 4.2, time: 28,
+        isVeg: true, discount: '50% OFF up to ₹90', aiMatch: 89,
+        cuisines: 'Chinese, Momos, Spicy',
+        img: 'https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 8, name: 'Belgian Choco Lava & Donut Box', restaurant: 'Sweet Truth Desserts',
+        category: 'Desserts', price: 219, costForTwo: 380, rating: 4.6, time: 20,
+        isVeg: true, discount: 'FREE DELIVERY', aiMatch: 94,
+        cuisines: 'Desserts, Sweet, Bakery',
+        img: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 9, name: 'Royal Maharaja Veg Thali', restaurant: 'Haldiram Pilot Kitchen',
+        category: 'Thali', price: 299, costForTwo: 550, rating: 4.5, time: 32,
+        isVeg: true, discount: 'Flat ₹75 OFF', aiMatch: 93,
+        cuisines: 'Thali, North Indian, Comfort',
+        img: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=700&q=80'
+      }
+    ];
+
+    // ---------- STATE ----------
+    let activeCategory = 'all';
+    let activeFilter = 'all';
+    let searchQuery = '';
+    let cart = {}; // { dishId: qty }
+    let appliedCoupon = null;
+
+    // ---------- HELPERS ----------
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    window.copyCoupon = (code) => {
+      const temp = document.createElement('textarea');
+      temp.value = code;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast(`Coupon "${code}" copied! Apply it in your cart.`);
+    };
+
+    // ---------- RENDER CATEGORIES ----------
+    function renderCategories() {
+      const container = document.getElementById('category-carousel');
+      container.innerHTML = categories.map(cat => {
+        const isActive = activeCategory === cat.id;
+        return `
+          <button onclick="selectCategory('${cat.id}')" class="flex flex-col items-center gap-2.5 shrink-0 group focus:outline-none">
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-slate-100 transition-all duration-300 ${isActive ? 'active-cat-ring scale-105' : 'group-hover:scale-105'}">
+              <img src="${cat.img}" alt="${cat.name}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/150x150/fc8019/ffffff?text=${encodeURIComponent(cat.name)}'" />
+            </div>
+            <span class="text-xs sm:text-sm font-bold ${isActive ? 'text-brandOrange' : 'text-slate-700 group-hover:text-brandOrange'} transition-colors whitespace-nowrap">${cat.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectCategory = (catId) => {
+      activeCategory = catId;
+      renderCategories();
+      renderDishes();
+      document.getElementById('menu-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    document.getElementById('reset-category-btn').addEventListener('click', () => {
+      activeCategory = 'all';
+      renderCategories();
+      renderDishes();
+    });
+
+    // ---------- RENDER DISHES GRID ----------
+    function getFilteredDishes() {
+      return dishes.filter(d => {
+        if (activeCategory !== 'all' && d.category !== activeCategory) return false;
+        if (activeFilter === 'veg' && !d.isVeg) return false;
+        if (activeFilter === 'rating4' && d.rating < 4.4) return false;
+        if (activeFilter === 'fast' && d.time > 25) return false;
+        if (activeFilter === 'offers' && !d.discount) return false;
+        if (activeFilter === 'ai' && d.aiMatch < 94) return false;
+
+        if (searchQuery) {
+          const q = searchQuery.toLowerCase();
+          const terms = q.split(/\s+/).filter(Boolean);
+          const haystack = `${d.name} ${d.restaurant} ${d.category} ${d.cuisines} ${d.isVeg ? 'veg' : 'nonveg'}`.toLowerCase();
+          return terms.some(t => haystack.includes(t));
+        }
+        return true;
+      });
+    }
+
+    function renderDishes() {
+      const grid = document.getElementById('dishes-grid');
+      const empty = document.getElementById('empty-state');
+      const list = getFilteredDishes();
+      document.getElementById('results-count').textContent = `Showing ${list.length} restaurant${list.length === 1 ? '' : 's'} & signature meals`;
+
+      if (list.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+      grid.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      grid.innerHTML = list.map(d => {
+        const qty = cart[d.id] || 0;
+        const actionBtn = qty === 0
+          ? `<button onclick="addToCart(${d.id})" class="px-4 py-2 rounded-xl bg-orange-50 hover:bg-brandOrange text-brandOrange hover:text-white border border-orange-200 hover:border-brandOrange text-xs font-extrabold transition-all">ADD +</button>`
+          : `<div class="inline-flex items-center gap-2 bg-brandOrange text-white rounded-xl px-2 py-1.5 shadow-sm">
+               <button onclick="updateQty(${d.id}, -1)" class="w-5 h-5 flex items-center justify-center font-bold hover:bg-white/20 rounded">−</button>
+               <span class="text-xs font-extrabold min-w-[14px] text-center">${qty}</span>
+               <button onclick="updateQty(${d.id}, 1)" class="w-5 h-5 flex items-center justify-center font-bold hover:bg-white/20 rounded">+</button>
+             </div>`;
+
+        return `
+          <article class="group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-card hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col">
+            <div class="relative h-48 overflow-hidden bg-slate-100">
+              <img src="${d.img}" alt="${d.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://placehold.co/600x400/fc8019/ffffff?text=${encodeURIComponent(d.name)}'" />
+              <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+              
+              <!-- AI Match Pill -->
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-[11px] font-extrabold text-brandOrange shadow-sm flex items-center gap-1">
+                <i data-lucide="sparkles" class="w-3 h-3"></i> ${d.aiMatch}% Match
+              </span>
+
+              <!-- Discount Badge -->
+              <span class="absolute bottom-3 left-3 font-display font-extrabold text-white text-sm tracking-tight drop-shadow">
+                ${d.discount}
+              </span>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="${d.isVeg ? 'veg-dot' : 'nonveg-dot'}"></span>
+                    <h3 class="font-display font-extrabold text-base text-charcoal truncate">${d.name}</h3>
+                  </div>
+                  <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-freshGreen text-white text-xs font-extrabold shrink-0">
+                    ${d.rating} ★
+                  </span>
+                </div>
+                <p class="text-xs font-semibold text-slate-600 mb-0.5">${d.restaurant}</p>
+                <p class="text-xs text-slate-400 truncate">${d.cuisines} • ${d.time}–${d.time + 6} mins</p>
+              </div>
+
+              <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
+                <div>
+                  <span class="font-display font-extrabold text-lg text-charcoal">₹${d.price}</span>
+                  <span class="block text-[10px] text-slate-400">₹${d.costForTwo} for two</span>
+                </div>
+                ${actionBtn}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    window.resetAllFilters = () => {
+      activeCategory = 'all';
+      activeFilter = 'all';
+      searchQuery = '';
+      document.getElementById('nav-search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderCategories();
+      updateFilterPills();
+      renderDishes();
+    };
+
+    // ---------- CART LOGIC ----------
+    window.addToCart = (id) => {
+      cart[id] = (cart[id] || 0) + 1;
+      renderDishes();
+      renderCart();
+      const dish = dishes.find(d => d.id === id);
+      showToast(`Added ${dish.name} to cart`);
+    };
+
+    window.updateQty = (id, delta) => {
+      if (!cart[id]) return;
+      cart[id] += delta;
+      if (cart[id] <= 0) delete cart[id];
+      renderDishes();
+      renderCart();
+    };
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const entries = Object.entries(cart);
+      const totalItems = entries.reduce((sum, [, q]) => sum + q, 0);
+
+      document.getElementById('cart-badge').textContent = totalItems;
+      document.getElementById('cart-subtitle').textContent = `${totalItems} item${totalItems === 1 ? '' : 's'} added`;
+
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
+              <i data-lucide="shopping-bag" class="w-8 h-8 text-slate-300"></i>
+            </div>
+            <p class="font-display font-bold text-charcoal">Your cart is empty</p>
+            <p class="text-xs text-slate-400 mt-1">Add tasty dishes from the menu to get started.</p>
+          </div>
+        `;
+        document.getElementById('cart-footer').classList.add('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      document.getElementById('cart-footer').classList.remove('hidden');
+
+      let subtotal = 0;
+      container.innerHTML = entries.map(([id, qty]) => {
+        const d = dishes.find(x => x.id === Number(id));
+        const lineTotal = d.price * qty;
+        subtotal += lineTotal;
+        return `
+          <div class="flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/70">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${d.img}" alt="${d.name}" class="w-12 h-12 rounded-xl object-cover shrink-0" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-charcoal truncate">${d.name}</p>
+                <p class="text-[11px] text-slate-500">₹${d.price} each</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-1.5 py-1">
+                <button onclick="updateQty(${d.id}, -1)" class="w-5 h-5 text-brandOrange font-bold">−</button>
+                <span class="text-xs font-bold w-4 text-center">${qty}</span>
+                <button onclick="updateQty(${d.id}, 1)" class="w-5 h-5 text-brandOrange font-bold">+</button>
+              </div>
+              <span class="text-xs font-extrabold text-charcoal w-12 text-right">₹${lineTotal}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const delivery = subtotal >= 299 ? 0 : 35;
+      let discount = 0;
+      if (appliedCoupon === 'PILOT50' && subtotal >= 199) {
+        discount = Math.min(100, Math.round(subtotal * 0.5));
+      } else if (appliedCoupon === 'FIT120' && subtotal >= 349) {
+        discount = 120;
+      }
+
+      const taxes = Math.round((subtotal - discount) * 0.05);
+      const total = Math.max(0, subtotal - discount + delivery + taxes);
+
+      document.getElementById('bill-subtotal').textContent = `₹${subtotal}`;
+      document.getElementById('bill-delivery').textContent = delivery === 0 ? 'FREE' : `₹${delivery}`;
+      document.getElementById('bill-taxes').textContent = `₹${taxes}`;
+      document.getElementById('bill-total').textContent = `₹${total}`;
+      document.getElementById('pay-btn-amount').textContent = `₹${total}`;
+
+      const discountRow = document.getElementById('bill-discount-row');
+      if (discount > 0) {
+        discountRow.classList.remove('hidden');
+        document.getElementById('bill-discount').textContent = `-₹${discount}`;
+      } else {
+        discountRow.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // Promo Form
+    document.getElementById('promo-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = document.getElementById('promo-input').value.trim().toUpperCase();
+      const msg = document.getElementById('promo-msg');
+      if (code === 'PILOT50' || code === 'FIT120') {
+        appliedCoupon = code;
+        msg.textContent = `✓ Coupon ${code} applied!`;
+        msg.classList.remove('hidden', 'text-red-500');
+        msg.classList.add('text-freshGreen');
+        renderCart();
+      } else {
+        msg.textContent = 'Invalid code. Try PILOT50 or FIT120.';
+        msg.classList.remove('hidden', 'text-freshGreen');
+        msg.classList.add('text-red-500');
+      }
+    });
+
+    // ---------- DRAWER & MODALS ----------
+    const cartDrawer = document.getElementById('cart-drawer');
+    const cartBackdrop = document.getElementById('cart-backdrop');
+    const openCart = () => { cartDrawer.classList.add('open'); cartBackdrop.classList.add('open'); };
+    const closeCart = () => { cartDrawer.classList.remove('open'); cartBackdrop.classList.remove('open'); };
+    document.getElementById('open-cart-btn').addEventListener('click', openCart);
+    document.getElementById('close-cart-btn').addEventListener('click', closeCart);
+    cartBackdrop.addEventListener('click', closeCart);
+
+    // Place Order -> Tracking Modal
+    document.getElementById('place-order-btn').addEventListener('click', () => {
+      document.getElementById('order-id-num').textContent = Math.floor(1000 + Math.random() * 9000);
+      closeCart();
+      cart = {};
+      appliedCoupon = null;
+      renderDishes();
+      renderCart();
+      const tm = document.getElementById('tracking-modal');
+      tm.classList.remove('hidden');
+      tm.classList.add('flex');
+    });
+    document.getElementById('close-tracking-btn').addEventListener('click', () => {
+      const tm = document.getElementById('tracking-modal');
+      tm.classList.add('hidden');
+      tm.classList.remove('flex');
+    });
+
+    // Sign In Modal
+    const signInModal = document.getElementById('signin-modal');
+    document.getElementById('open-signin-btn').addEventListener('click', () => {
+      signInModal.classList.remove('hidden');
+      signInModal.classList.add('flex');
+    });
+    document.getElementById('close-signin-btn').addEventListener('click', () => {
+      signInModal.classList.add('hidden');
+      signInModal.classList.remove('flex');
+    });
+    document.getElementById('signin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      signInModal.classList.add('hidden');
+      signInModal.classList.remove('flex');
+      showToast('OTP sent successfully! Welcome to Food Pilot AI.');
+    });
+
+    // ---------- SEARCH, LOCATION, FILTERS ----------
+    document.getElementById('location-select').addEventListener('change', (e) => {
+      const loc = e.target.value;
+      document.getElementById('hero-location-label').textContent = loc;
+      document.getElementById('grid-location-text').textContent = loc;
+      showToast(`Location updated to ${loc}`);
+    });
+
+    const navSearch = document.getElementById('nav-search-input');
+    const clearSearch = document.getElementById('clear-search-btn');
+    navSearch.addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      clearSearch.classList.toggle('hidden', !searchQuery);
+      renderDishes();
+    });
+    clearSearch.addEventListener('click', () => {
+      navSearch.value = '';
+      searchQuery = '';
+      clearSearch.classList.add('hidden');
+      renderDishes();
+    });
+
+    function updateFilterPills() {
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const isActive = btn.dataset.filter === activeFilter;
+        if (btn.dataset.filter === 'ai') {
+          btn.className = `filter-pill px-4 py-2 rounded-full text-xs font-bold shrink-0 transition-all flex items-center gap-1 border ${isActive ? 'bg-brandOrange text-white border-brandOrange' : 'bg-orange-50 text-brandOrange border-orange-200 hover:bg-orange-100'}`;
+        } else {
+          btn.className = `filter-pill px-4 py-2 rounded-full text-xs font-bold shrink-0 transition-all border ${isActive ? 'bg-charcoal text-white border-charcoal' : 'bg-white text-slate-700 border-slate-200 hover:border-brandOrange'}`;
+        }
+      });
+    }
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        updateFilterPills();
+        renderDishes();
+      });
+    });
+
+    // Hero AI Prompt & Chips
+    document.getElementById('hero-ai-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('hero-ai-input').value.trim();
+      if (!val) return;
+      searchQuery = val;
+      navSearch.value = val;
+      clearSearch.classList.remove('hidden');
+      renderDishes();
+      document.getElementById('menu-section').scrollIntoView({ behavior: 'smooth' });
+      showToast(`AI matched dishes for "${val}"`);
+    });
+    document.querySelectorAll('.hero-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const q = chip.dataset.query;
+        searchQuery = q;
+        navSearch.value = q;
+        clearSearch.classList.remove('hidden');
+        renderDishes();
+        document.getElementById('menu-section').scrollIntoView({ behavior: 'smooth' });
+        showToast(`Showing AI picks for "${chip.innerText.trim()}"`);
+      });
+    });
+
+    // ---------- INTERACTIVE AI COMBO GENERATOR ----------
+    function renderAICombo() {
+      const mood = document.getElementById('ai-mood').value;
+      const diet = document.getElementById('ai-diet').value;
+      let match = dishes[2]; // default Paneer Tikka
+      if (mood === 'fit') match = dishes[3]; // High-protein bowl
+      else if (mood === 'party') match = dishes[1]; // Farmhouse Pizza
+      else if (diet === 'any') match = dishes[0]; // Dum Biryani
+
+      const resultBox = document.getElementById('ai-combo-result');
+      resultBox.innerHTML = `
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Curated AI Combo • ${match.aiMatch}% Fit</span>
+            <h3 class="font-display font-extrabold text-xl text-white mt-0.5">${match.name}</h3>
+            <p class="text-xs text-slate-300">+ Mint Cooler / Cold Drink Included</p>
+          </div>
+          <span class="px-3 py-1 rounded-xl bg-freshGreen text-white font-display font-extrabold text-sm">₹${match.price}</span>
+        </div>
+        <img src="${match.img}" alt="${match.name}" class="w-full h-40 object-cover rounded-xl mb-4" />
+        <button onclick="addToCart(${match.id}); openCart();" class="w-full py-3 rounded-xl bg-white hover:bg-brandOrange text-charcoal hover:text-white font-display font-bold text-sm transition-colors flex items-center justify-center gap-2">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+          Add Combo to Cart • ₹${match.price}
+        </button>
+      `;
+      lucide.createIcons();
+    }
+
+    document.getElementById('generate-combo-btn').addEventListener('click', () => {
+      renderAICombo();
+      showToast('Fresh AI combo generated!');
+    });
+
+    // ---------- INIT ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderCategories();
+      renderDishes();
+      renderCart();
+      renderAICombo();
+    });
+  </script>
+</body>
+</html>
+
+
+Convert the provided Food Pilot AI HTML/CSS/JS prototype into a clean, modular React + Vite + Tailwind CSS landing page styled like Swiggy and Zomato.
+
+Requirements:
+1. Theme & Aesthetics:
+   - Crisp light marketplace theme with vibrant orange-red (#FF5200 / #E23744) primary accents and emerald green (#10B981) for AI Match % badges and veg indicators.
+   - Smooth hover states, subtle shadows, and fully responsive mobile-first design.
+
+2. Layout & Sections (exact parity with the reference code):
+   - Sticky Navbar: Location selector dropdown, real-time search input, Sign In modal trigger, and Cart Drawer trigger with live item count badge.
+   - Hero Banner: Appetite-first layout featuring an integrated AI Craving Prompt bar and quick-pick mood chips.
+   - "What's on your mind?" Carousel: Horizontally scrollable circular category cards that filter the meal grid.
+   - Offers & Coupons Section: Vibrant coupon cards (PILOT50, FREEDEL, FIT120) with one-click copy-to-clipboard toast notifications.
+   - Top Picks Grid: Restaurant/meal cards with AI Match % badges, veg/non-veg icons, discount overlays, ratings, and ADD+ / quantity stepper buttons synced with global cart state.
+   - AI Concierge Combo Builder & Simulated Live Order Tracking Modal.
+   - Slide-over Cart Drawer: Dynamic subtotal, working promo code application (PILOT50 / FIT120), GST/delivery calculation, and checkout button.
+
+3. Architecture & Code Quality:
+   - Split the UI into clean reusable components (Navbar, Hero, CategoryCarousel, CouponSection, MealCard, CartDrawer, TrackingModal, Footer).
+   - Use lucide-react for icons.
+   - Manage cart, search, category filter, and modal states cleanly using React state/context.
+   - Keep mock restaurant/menu data in a separate `src/data/mockMenu.js` file so I can easily swap it with my FastAPI backend later.
+   - Do NOT use alert() — use toast notifications for actions like copying coupons or adding items.
+   

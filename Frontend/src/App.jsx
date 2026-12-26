@@ -1,7 +1,7 @@
-import FoodPilotChat from './components/FoodPilotChat'
+import LandingPage from './components/landing/LandingPage'
 
 function App() {
-  return <FoodPilotChat />
+  return <LandingPage />
 }
 
 export default App
