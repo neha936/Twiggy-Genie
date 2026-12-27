@@ -16,6 +16,6 @@ class McpSettings:
     """Lightweight settings; Backend owns JWT/database configuration."""
 
     def __init__(self) -> None:
-        self.mcp_host = os.environ.get("MCP_HOST", "127.0.0.1")
-        self.mcp_port = int(os.environ.get("MCP_PORT", "8001"))
+        self.mcp_host = os.environ.get("MCP_HOST", "0.0.0.0")
+        self.mcp_port = int(os.environ.get("PORT") or os.environ.get("MCP_PORT") or "8001")
         self.mcp_log_level = os.environ.get("MCP_LOG_LEVEL", "INFO").upper()
