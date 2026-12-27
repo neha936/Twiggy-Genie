@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.agent.exceptions import AgentConversationError
 from app.agent.orchestrator import run_chat
 from app.agent.provider import GeminiProvider
 from app.api.deps import get_current_user, get_db
@@ -30,7 +31,10 @@ def chat(
             session=db,
             message=data.message,
             conversation_id=data.conversation_id,
+            preferred_language=data.language,
         )
+    except AgentConversationError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 

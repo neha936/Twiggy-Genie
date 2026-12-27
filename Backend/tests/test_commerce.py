@@ -143,8 +143,10 @@ def test_restaurant_search_filters_and_sort() -> None:
 # ---------------- Dishes ----------------
 
 
-def test_dishes_require_auth() -> None:
-    assert client.get("/api/v1/dishes").status_code == 401
+def test_dish_list_is_public_but_detail_requires_auth() -> None:
+    listing = client.get("/api/v1/dishes")
+    assert listing.status_code == 200
+    assert listing.json()["total"] >= 1
     assert client.get("/api/v1/dishes/D0001").status_code == 401
 
 

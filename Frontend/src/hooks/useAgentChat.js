@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { agentApi } from '../services/api'
 
-export function useAgentChat({ onCartChanged } = {}) {
+export function useAgentChat({ onCartChanged, onOrderPlaced } = {}) {
   const [messages, setMessages] = useState([])
   const [conversationId, setConversationId] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -9,12 +9,14 @@ export function useAgentChat({ onCartChanged } = {}) {
   const [particleState, setParticleState] = useState('idle')
   const [pendingConfirmation, setPendingConfirmation] = useState(null)
   const idRef = useRef(0)
+  const languageRef = useRef('auto')
   const nextId = () => `m${++idRef.current}`
 
   const sendMessage = useCallback(
-    async (content, { confirm = false } = {}) => {
+    async (content, { confirm = false, language } = {}) => {
       const text = content?.trim()
       if (!text || loading) return
+      if (language && language !== 'auto') languageRef.current = language
       setLoading(true)
       setError('')
       setParticleState('thinking')
@@ -23,6 +25,8 @@ export function useAgentChat({ onCartChanged } = {}) {
         const payload = { message: text }
         if (conversationId) payload.conversation_id = conversationId
         if (confirm) payload.confirm_order = true
+        const preferred = language && language !== 'auto' ? language : languageRef.current
+        if (preferred && preferred !== 'auto') payload.language = preferred
         const res = await agentApi.chat(payload)
         const toolCalls = (res.tool_calls || res.tool_summaries || []).map((tool) => ({
           tool: tool.name || tool.tool,
@@ -36,7 +40,12 @@ export function useAgentChat({ onCartChanged } = {}) {
         const assistant = {
           id: nextId(),
           role: 'assistant',
-          content: res.message || res.assistant_message || '',
+          content: res.reply || res.message || res.assistant_message || '',
+          language: res.language || null,
+          action_taken: res.action_taken || [],
+          cart: res.cart || null,
+          order: res.order || null,
+          suggested_dishes: res.suggested_dishes || [],
           tool_summaries: toolCalls,
           preview_order: preview,
           needs_confirmation: needsConfirmation,
@@ -45,8 +54,11 @@ export function useAgentChat({ onCartChanged } = {}) {
         setMessages((prev) => [...prev, assistant])
         if (res.conversation_id) setConversationId(res.conversation_id)
         if (needsConfirmation && preview) setPendingConfirmation(preview)
-        const placed = toolCalls.some((t) => t.tool === 'place_order' && t.status !== 'error' && t.status !== 'failed')
-        if (placed) setPendingConfirmation(null)
+        const placed = res.order?.id || toolCalls.some((t) => t.tool === 'place_order' && t.status !== 'error' && t.status !== 'failed')
+        if (placed) {
+          setPendingConfirmation(null)
+          if (res.order?.id) onOrderPlaced?.(res.order)
+        }
         onCartChanged?.()
         setParticleState('speaking')
         window.setTimeout(() => setParticleState('idle'), 900)
@@ -58,13 +70,13 @@ export function useAgentChat({ onCartChanged } = {}) {
         setLoading(false)
       }
     },
-    [conversationId, loading, onCartChanged],
+    [conversationId, loading, onCartChanged, onOrderPlaced],
   )
 
   const confirmOrder = useCallback(() => {
     if (!pendingConfirmation) return
     const total = pendingConfirmation.grand_total ?? pendingConfirmation.total
-    sendMessage(`Confirm order for ₹${total ?? ''}`.trim(), { confirm: true })
+    sendMessage(`Confirm order for ₹${total ?? ''}`.trim(), { confirm: true, language: languageRef.current })
   }, [pendingConfirmation, sendMessage])
 
   const clearPending = useCallback(() => setPendingConfirmation(null), [])

@@ -55,7 +55,7 @@ function Gauge({ value }) {
   )
 }
 
-export default function DashboardPage({ chat, onAsk, onNavigate }) {
+export default function DashboardPage({ chat, onAsk, onNavigate, refreshKey }) {
   const cart = useCart()
   const [state, setState] = useState({ loading: true, error: '', restaurantTotal: 0, openRestaurants: 0, restaurantNames: {}, recommended: [], etas: {}, dishes: [], orders: [] })
   const [adding, setAdding] = useState({})
@@ -97,7 +97,7 @@ export default function DashboardPage({ chat, onAsk, onNavigate }) {
       })
     })()
     return () => { active = false }
-  }, [])
+  }, [refreshKey])
 
   const addDish = async (dishId) => {
     if (adding[dishId]) return

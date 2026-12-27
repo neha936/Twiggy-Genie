@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import diet_query, get_current_user, get_db
+from app.api.deps import diet_query, get_current_user, get_db, get_optional_user
 from app.models.user import User
 from app.schemas.auth import normalize_city
 from app.schemas.commerce import DishPage, DishOut, EtaOut, RestaurantOut, RestaurantPage
@@ -82,12 +82,12 @@ def list_restaurant_dishes(
     order: Literal["asc", "desc"] = Query(default="desc"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> DishPage:
-    """List dishes for a restaurant menu. Requires Bearer auth; applies the
-    caller's diet/allergen profile by default plus explicit filters.
-    Returns 200 page, 401 unauthenticated, 404 unknown restaurant, 422 invalid params."""
+    """List dishes for a restaurant menu. Public; a valid Bearer token applies
+    the caller's diet/allergen profile plus explicit filters.
+    Returns 200 page, 404 unknown restaurant, 422 invalid params."""
     if restaurant_service.get_restaurant(db, restaurant_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found")
     items, total = dish_service.list_dishes(
@@ -102,7 +102,7 @@ def list_restaurant_dishes(
         min_price=min_price,
         max_price=max_price,
         price_band=price_band,
-        profile=current_user.profile,
+        profile=current_user.profile if current_user else None,
         sort=sort,
         order=order,
         limit=limit,

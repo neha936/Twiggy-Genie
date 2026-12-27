@@ -1,0 +1,32 @@
+Connect every existing FastAPI backend endpoint to the FoodPilot AI React frontend (plain .js/.jsx/.css, zero TypeScript), elevate the UI to feel like a polished, production-ready consumer food-ordering app, and add high-value user features without any debug/inspector clutter.
+
+1. Wire All Backend Endpoints to Frontend
+- Inspect Backend/ routes and create a clean centralized API client (e.g., src/api/client.js) that attaches the Bearer JWT automatically, handles base URL from VITE_API_URL (defaulting cleanly for local dev), and clears stale tokens silently on 401 without showing any floating "Unauthorized" toast on initial load.
+- Auth: wire Register (POST /api/v1/auth/register), Login (POST /api/v1/auth/login), and session hydration (GET /api/v1/auth/me) with proper 409/401/422 inline form errors inside the Auth modal.
+- Profile & Preferences: wire GET /api/v1/profile and PUT /api/v1/profile into a clean Preferences drawer/modal (city selector, dietary/allergen chips, budget input with 1–100000 validation matching backend rules) so updates persist in the DB and immediately refresh UI recommendations.
+- Catalog, Search & Filters: render restaurants, dishes, prices, ratings, ETAs, and images strictly from the backend database seed/API payload without renaming dishes or swapping photos.
+- Cart, Server Totals & Orders: wire add/update/remove cart items, server-backed subtotal/tax/delivery/ETA preview, explicit order confirmation, and order history inside the Dashboard Overview tab.
+- AI Agent (Sarvam AI): wire POST /api/v1/agent/chat using the SARVAM_API_KEY already set in Backend/.env so the "Your craving co-pilot" agent receives city, budget, allergens, cart, and DB catalog context, returns grounded replies + suggested_dishes, and provides one-click "Add to Cart" buttons.
+
+2. Realistic Consumer UI & New Features
+- Keep the dark obsidian (#0A0A0D) and saffron (#FF6B1A) aesthetic, subtle 3D falling sparkles (pointer-events: none, respects prefers-reduced-motion, clean RAF cleanup), sticky top nav (Home, Cravings, How It Works, Dashboard, Sign In, Cart), and Indian feast hero showcase with only two non-overlapping pills: "Allergen Locked" (top-right) and "Server ETA" (bottom-left).
+- Add realistic, useful features:
+  * Skeleton loading states and smooth empty-state illustrations for restaurants, dishes, cart, orders, and AI chat.
+  * Smart search with live debounce, cuisine/diet/budget/ETA filter chips, and sorting (Rating, Fast ETA, Price Low–High).
+  * Restaurant detail modal showing full menu, allergens, ratings, and ETA.
+  * Favorites / Saved Dishes toggle persisted per user.
+  * Reorder button in Dashboard → Recent Orders that repopulates the cart in one tap.
+  * Live order status stepper (Confirmed → Preparing → Out for Delivery → Delivered) inside the Dashboard.
+  * Co-pilot quick-prompt chips, live City + Budget context pill, Clear Chat button, typing indicator, and auto-scroll in the AI Workspace.
+- Zero slide numbers, zero competitor brand names, zero "Guardrails" headings, zero "Profile-to-DB" debug panels, and zero Database Inspector UI anywhere on the landing page.
+
+3. Post-Auth Routing & Edge Cases
+- On login or register, close the Auth modal, set activeView = "dashboard", scroll smoothly to #dashboard-section using requestAnimationFrame, carry over any pendingDish into the cart, and replay any pendingPrompt once inside the AI Workspace tab using a ref guard.
+
+4. Verification
+- Test every backend endpoint end-to-end from the UI (auth, profile update, validation errors, catalog, cart, order placement, and Sarvam AI chat).
+- Run `npm run build` and `npm run lint` with zero errors.
+- Check `git status` to ensure no .env, secrets, or stray files are staged, then summarize all connected endpoints and changed files.
+
+
+

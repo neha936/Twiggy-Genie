@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import diet_query, get_current_user, get_db
+from app.api.deps import diet_query, get_current_user, get_db, get_optional_user
 from app.models.user import User
 from app.schemas.commerce import DishOut, DishPage
 from app.services import dish_service
@@ -29,13 +29,13 @@ def list_dishes(
     order: Literal["asc", "desc"] = Query(default="desc"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> DishPage:
     """List dishes with dietary, spice, price, restaurant, and text filters.
 
-    Requires Bearer auth. Profile diet/allergens are applied unless overridden
-    by explicit params. Query params: q, restaurant_id, diet, veg_type,
+    Public endpoint; a valid Bearer token additionally applies the caller's
+    diet/allergen profile. Query params: q, restaurant_id, diet, veg_type,
     jain_only, spice_level, max_spice_level, min_price, max_price, price_band,
     sort, order, limit, offset. Returns 200 page, 401 unauthenticated,
     422 invalid params."""
@@ -51,7 +51,7 @@ def list_dishes(
         min_price=min_price,
         max_price=max_price,
         price_band=price_band,
-        profile=current_user.profile,
+        profile=current_user.profile if current_user else None,
         sort=sort,
         order=order,
         limit=limit,

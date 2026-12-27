@@ -67,6 +67,27 @@ async def get_current_user(
     return user
 
 
+async def get_optional_user(
+    authorization: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Return the user for a valid Bearer JWT, or None when absent/invalid."""
+    if not authorization:
+        return None
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        return None
+    try:
+        payload = decode_access_token(token.strip())
+        user_id = uuid.UUID(str(payload.get("sub")))
+    except (jwt.PyJWTError, ValueError, TypeError):
+        return None
+    user = auth_service.get_user_by_id(db, user_id)
+    if user is None or not user.is_active:
+        return None
+    return user
+
+
 def diet_query(diet: str | None = Query(default=None)) -> str | None:
     """Normalize an optional diet query parameter."""
     try:

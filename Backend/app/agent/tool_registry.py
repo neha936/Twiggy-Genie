@@ -32,6 +32,26 @@ FUNCTION_DECLARATIONS: list[dict[str, Any]] = [
         "parameters": {"type": "object", "properties": {"restaurant_id": {"type": "string"}}, "required": ["restaurant_id"]},
     },
     {
+        "name": "search_menu",
+        "description": "Search the real dish catalog by name/cuisine/diet/price. Returns exact dish_id, restaurant, price, veg_type, allergens and per-user safety flags. Never invent dishes or prices.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "q": {"type": "string"},
+                "restaurant_id": {"type": "string"},
+                "diet": {"type": "string"},
+                "veg_type": {"type": "string", "enum": ["veg", "egg", "nonveg"]},
+                "jain_only": {"type": "boolean"},
+                "max_price": {"type": "integer"},
+                "min_price": {"type": "integer"},
+                "sort": {"type": "string", "enum": ["name", "price", "rating", "prep_minutes"]},
+                "order": {"type": "string", "enum": ["asc", "desc"]},
+                "limit": {"type": "integer"},
+                "offset": {"type": "integer"},
+            },
+        },
+    },
+    {
         "name": "add_to_cart",
         "description": "Add dish_id such as D0001 to the user's cart with quantity.",
         "parameters": {
@@ -39,6 +59,20 @@ FUNCTION_DECLARATIONS: list[dict[str, Any]] = [
             "properties": {"dish_id": {"type": "string"}, "quantity": {"type": "integer", "minimum": 1, "maximum": 100}},
             "required": ["dish_id", "quantity"],
         },
+    },
+    {
+        "name": "update_cart",
+        "description": "Update the quantity of an existing cart line item. item_id is the cart item UUID returned by view_cart.",
+        "parameters": {
+            "type": "object",
+            "properties": {"item_id": {"type": "string"}, "quantity": {"type": "integer", "minimum": 1, "maximum": 100}},
+            "required": ["item_id", "quantity"],
+        },
+    },
+    {
+        "name": "remove_from_cart",
+        "description": "Remove a cart line item by item_id (cart item UUID from view_cart).",
+        "parameters": {"type": "object", "properties": {"item_id": {"type": "string"}}, "required": ["item_id"]},
     },
     {"name": "view_cart", "description": "View the user's active cart, prices, totals, and budget status.", "parameters": {"type": "object", "properties": {}}},
     {
@@ -142,8 +176,54 @@ def execute_tool(name: str, user: User, session: Session, args: dict[str, Any]) 
             menu.append(payload)
         return {"restaurant_id": restaurant.id, "restaurant_name": restaurant.name, "can_order": bool(restaurant.is_open), "items": menu, "total": total}
 
+    if name == "search_menu":
+        dishes, total = dish_service.list_dishes(
+            session,
+            restaurant_id=args.get("restaurant_id"),
+            q=args.get("q"),
+            diet=args.get("diet"),
+            veg_type=args.get("veg_type"),
+            jain_only=bool(args.get("jain_only", False)),
+            min_price=args.get("min_price"),
+            max_price=args.get("max_price"),
+            profile=user.profile,
+            sort=args.get("sort", "rating"),
+            order=args.get("order", "desc"),
+            limit=min(int(args.get("limit", 8)), 20),
+            offset=int(args.get("offset", 0)),
+        )
+        items = []
+        for dish in dishes:
+            check = check_dish(user.profile, dish)
+            restaurant = dish.restaurant
+            items.append(
+                {
+                    "id": dish.id,
+                    "name": dish.name,
+                    "restaurant_id": dish.restaurant_id,
+                    "restaurant_name": restaurant.name if restaurant else None,
+                    "price": dish.price,
+                    "veg_type": dish.veg_type,
+                    "jain_friendly": dish.jain_friendly,
+                    "spice_level": dish.spice_level,
+                    "rating": dish.rating,
+                    "prep_minutes": dish.prep_minutes,
+                    "allergens": list(dish.allergens or []),
+                    "allowed_for_you": check.allowed,
+                    "blocked_reasons": check.reasons,
+                    "can_order": bool(restaurant and restaurant.is_open and check.allowed),
+                }
+            )
+        return {"items": items, "total": total}
+
     if name == "add_to_cart":
         return cart_service.add_item(session, user, str(args["dish_id"]), int(args["quantity"])).model_dump(mode="json")
+
+    if name == "update_cart":
+        return cart_service.update_item(session, user, uuid.UUID(str(args["item_id"])), int(args["quantity"])).model_dump(mode="json")
+
+    if name == "remove_from_cart":
+        return cart_service.remove_item(session, user, uuid.UUID(str(args["item_id"]))).model_dump(mode="json")
 
     if name == "view_cart":
         return cart_service.get_cart(session, user).model_dump(mode="json")

@@ -133,25 +133,76 @@ function Kpi({ icon: Icon, label, value, note }) {
   )
 }
 
-function AgentView({ seed, onSeedConsumed, refreshCart }) {
-  const agent = useAgentChat({ onCartChanged: refreshCart })
+const AGENT_LANGUAGES = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'english', label: 'English' },
+  { id: 'hinglish', label: 'Hinglish' },
+  { id: 'hindi', label: 'हिंदी' },
+]
+
+const AGENT_PROMPTS = [
+  'Find vegetarian food in Delhi.',
+  'Order 1 paneer tikka bowl',
+  'Paneer tikka order kar do',
+  'मुझे एक plain dosa order करना है',
+  'दक्षिण भारतीय शाकाहारी खाना दिखाओ',
+]
+
+function AgentOrderCard({ order }) {
+  if (!order?.id) return null
+  return (
+    <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+      <div className="flex items-center justify-between gap-2">
+        <strong>Order placed</strong>
+        <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">{order.status || 'pending'}</span>
+      </div>
+      <p className="mt-1 font-semibold">Order ID: {String(order.id).slice(0, 8)}</p>
+      <p className="mt-1">{(order.items || []).map((item) => `${item.dish_name} ×${item.quantity}`).join(', ')}</p>
+      <div className="mt-2 flex justify-between border-t border-emerald-200 pt-2 font-extrabold">
+        <span>Total {inr(order.total_amount)}</span>
+        {order.eta_minutes != null && <span>ETA ≈ {order.eta_minutes} min</span>}
+      </div>
+    </div>
+  )
+}
+
+function AgentView({ seed, onSeedConsumed, refreshCart, onOrderPlaced }) {
+  const [language, setLanguage] = useState('auto')
+  const agent = useAgentChat({ onCartChanged: refreshCart, onOrderPlaced })
   const [input, setInput] = useState('')
+  const [addingDish, setAddingDish] = useState('')
   const lastSeed = useRef(null)
+  const chatEndRef = useRef(null)
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [agent.messages, agent.loading])
+
+  const addSuggested = async (dish) => {
+    if (!dish?.id || addingDish) return
+    setAddingDish(dish.id)
+    try {
+      await cartApi.add(dish.id, 1)
+      await refreshCart()
+    } finally {
+      setAddingDish('')
+    }
+  }
 
   useEffect(() => {
     if (!seed) { lastSeed.current = null; return }
     if (seed === lastSeed.current) return
     lastSeed.current = seed
-    agent.sendMessage(seed)
+    agent.sendMessage(seed, { language })
     onSeedConsumed?.()
-  }, [seed, agent.sendMessage, onSeedConsumed])
+  }, [seed, agent.sendMessage, onSeedConsumed, language])
 
   const submit = (event) => {
     event.preventDefault()
     const text = input.trim()
     if (!text) return
     setInput('')
-    agent.sendMessage(text)
+    agent.sendMessage(text, { language })
   }
 
   return (
@@ -165,6 +216,18 @@ function AgentView({ seed, onSeedConsumed, refreshCart }) {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-orange">FoodPilot AI</p>
             <h2 className="font-display text-2xl font-extrabold text-[#172033]">Your craving co-pilot</h2>
             <p className="mt-1 text-sm text-[#7A8494]">Ask for restaurants, menus, cart changes or order help.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {AGENT_LANGUAGES.map((lang) => (
+                <button
+                  key={lang.id}
+                  type="button"
+                  onClick={() => setLanguage(lang.id)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${language === lang.id ? 'bg-gradient-to-r from-brand-orange to-brand-red text-white' : 'bg-slate-100 text-[#7A8494] hover:bg-slate-200'}`}
+                >
+                  {lang.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         {agent.error && <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-brand-red">{agent.error}</p>}
@@ -185,7 +248,19 @@ function AgentView({ seed, onSeedConsumed, refreshCart }) {
             <div className="flex h-full flex-col items-center justify-center text-center text-[#7A8494]">
               <Sparkles className="mb-3 h-10 w-10 text-brand-orange" />
               <p className="font-bold text-[#172033]">Start a conversation</p>
-              <p className="mt-1 text-sm">Try “find healthy dinner under ₹300” or “show my cart”.</p>
+              <p className="mt-1 text-sm">Try “order 1 paneer tikka bowl”, “paneer tikka order kar do” or “मुझे एक dosa चाहिए”.</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {AGENT_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => agent.sendMessage(prompt, { language })}
+                    className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#172033] transition hover:border-brand-orange hover:text-brand-orange"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           {agent.messages.map((message) => (
@@ -207,9 +282,26 @@ function AgentView({ seed, onSeedConsumed, refreshCart }) {
                   <p className="text-[#7A8494]">{message.preview_order.items?.length || 0} item(s)</p>
                 </div>
               )}
+              {message.order && <AgentOrderCard order={message.order} />}
+              {message.suggested_dishes?.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {message.suggested_dishes.map((dish) => (
+                    <button
+                      key={dish.id}
+                      type="button"
+                      onClick={() => addSuggested(dish)}
+                      disabled={addingDish === dish.id || dish.can_order === false}
+                      className="rounded-full border border-brand-orange/40 bg-orange-50 px-3 py-1.5 text-[11px] font-bold text-brand-orange transition hover:bg-orange-100 disabled:opacity-50"
+                    >
+                      {addingDish === dish.id ? 'Adding…' : `+ ${dish.name} • ${inr(dish.price)}`}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
           {agent.loading && <div className="w-fit rounded-3xl bg-slate-100 px-4 py-3 text-sm text-[#7A8494]">Thinking…</div>}
+          <div ref={chatEndRef} />
         </div>
         <form onSubmit={submit} className="border-t border-slate-100 p-4">
           <div className="flex gap-2">
@@ -450,6 +542,7 @@ export default function SuperApp({ pendingPrompt, onPendingPromptConsumed }) {
   const [restaurants, setRestaurants] = useState([])
   const [dishes, setDishes] = useState([])
   const [error, setError] = useState('')
+  const [ordersVersion, setOrdersVersion] = useState(0)
 
   const loadCore = async () => {
     const [profileData, ordersData, restaurantsData, dishesData] = await Promise.allSettled([
@@ -465,7 +558,7 @@ export default function SuperApp({ pendingPrompt, onPendingPromptConsumed }) {
     if (ordersData.status === 'rejected') setError(ordersData.reason?.message || 'Could not load orders')
   }
 
-  useEffect(() => { loadCore() }, [])
+  useEffect(() => { loadCore() }, [ordersVersion])
   useEffect(() => {
     if (pendingPrompt) { setAgentSeed(pendingPrompt); setTab('agent'); onPendingPromptConsumed?.() }
   }, [pendingPrompt, onPendingPromptConsumed])
@@ -678,7 +771,7 @@ export default function SuperApp({ pendingPrompt, onPendingPromptConsumed }) {
               </div>
             )}
 
-            {tab === 'agent' && <AgentView seed={agentSeed} onSeedConsumed={() => setAgentSeed(null)} refreshCart={refreshCart} />}
+            {tab === 'agent' && <AgentView seed={agentSeed} onSeedConsumed={() => setAgentSeed(null)} refreshCart={refreshCart} onOrderPlaced={() => setOrdersVersion((v) => v + 1)} />}
             {tab === 'restaurants' && <RestaurantsView onExploreRestaurant={(name) => goExplore(name)} onAddDish={addDish} />}
             {tab === 'explore' && <ExploreView presetQuery={exploreQuery} presetCuisine={exploreCuisine} />}
             {tab === 'cart' && <CartView address={address} setAddress={setAddress} onOrdered={() => setTab('orders')} />}

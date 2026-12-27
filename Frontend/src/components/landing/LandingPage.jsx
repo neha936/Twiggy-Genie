@@ -29,6 +29,8 @@ import {
   UtensilsCrossed,
   Flame,
 } from 'lucide-react';
+import { useAuth } from '../../context/AppContext';
+import { restaurantApi } from '../../services/api';
 
 /**
  * Seed dataset & localStorage database layer matching FoodPilot AI's API contract.
@@ -777,7 +779,8 @@ function Tilt3DCard({ children, className = '', maxTilt = 9 }) {
   );
 }
 
-export default function App() {
+export default function LandingPage({ onAuthenticated } = {}) {
+  const { login: backendLogin, register: backendRegister } = useAuth();
   // Persistent seed database state
   const [db, setDb] = useState(() => loadDatabase());
   const dbRef = useRef(db);
@@ -802,9 +805,7 @@ export default function App() {
   });
 
   // Session / Auth / pendingPrompt state
-  const [token, setToken] = useState(() =>
-    typeof window !== 'undefined' ? window.localStorage.getItem(SESSION_TOKEN_KEY) || '' : ''
-  );
+  const [token, setToken] = useState('');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -828,6 +829,8 @@ export default function App() {
   const [previewData, setPreviewData] = useState(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [orderBanner, setOrderBanner] = useState('');
+  const [liveRestaurants, setLiveRestaurants] = useState([]);
+  const [liveRestaurantsLoading, setLiveRestaurantsLoading] = useState(true);
 
   // Concierge & order confirmation state (no DB inspector or debug panels)
   const [conciergeInput, setConciergeInput] = useState('');
@@ -878,6 +881,17 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLiveRestaurantsLoading(true);
+    restaurantApi
+      .list({ limit: 12, sort: 'rating', order: 'desc', is_open: true })
+      .then((res) => active && setLiveRestaurants(res?.items || []))
+      .catch(() => active && setLiveRestaurants([]))
+      .finally(() => active && setLiveRestaurantsLoading(false));
+    return () => { active = false };
   }, []);
 
   const scrollToSection = (sectionId, navId) => {
@@ -940,34 +954,24 @@ export default function App() {
     }
   }, [user, token, pendingPrompt]);
 
-  const handleAuthSubmit = (e) => {
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError('');
     setAuthLoading(true);
     try {
-      const res =
-        authTab === 'login'
-          ? api.login({ email: authEmail, password: authPassword })
-          : api.register({ name: authName, email: authEmail, password: authPassword });
-
-      if (res.status >= 400) {
-        setAuthError(res.error || 'Authentication failed.');
-        return;
+      if (authTab === 'login') {
+        try {
+          await backendLogin(authEmail, authPassword);
+        } catch {
+          await backendRegister({ name: authEmail.split('@')[0], email: authEmail, password: authPassword });
+        }
+      } else {
+        await backendRegister({ name: authName || authEmail.split('@')[0], email: authEmail, password: authPassword });
       }
-
-      window.localStorage.setItem(SESSION_TOKEN_KEY, res.data.token);
-      setToken(res.data.token);
-      setUser(res.data.user);
-      setProfile(res.data.profile);
-      dispatchedPromptRef.current = '';
-      setActiveView('dashboard');
-      setDashboardTab(pendingPrompt ? 'ai' : 'overview');
-      if (pendingDish) {
-        updateCartQty(pendingDish, 1);
-        setPendingDish(null);
-      }
+      onAuthenticated?.({ prompt: pendingPrompt || null, dish: pendingDish || null });
       setAuthModalOpen(false);
-      requestAnimationFrame(() => scrollToSection('dashboard-section', 'dashboard'));
+    } catch (err) {
+      setAuthError(err?.message || 'Authentication failed.');
     } finally {
       setAuthLoading(false);
     }
@@ -1185,18 +1189,7 @@ export default function App() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() =>
-                  scrollToSection(
-                    tab.id === 'home'
-                      ? 'home-section'
-                      : tab.id === 'cravings'
-                        ? 'cravings-section'
-                        : tab.id === 'how-it-works'
-                          ? 'how-it-works-section'
-                          : 'workspace-section',
-                    tab.id
-                  )
-                }
+                onClick={() => handleNavTab(tab)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                   activeNav === tab.id
                     ? 'bg-[#FF6B1A] text-white'
@@ -1259,7 +1252,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="relative z-10">
+      <main data-view={activeView} className="relative z-10">
         {/* ==================== HOME HERO ==================== */}
         <section
           id="home-section"
@@ -1440,6 +1433,38 @@ export default function App() {
             )}
           </div>
 
+          <div className="mb-8 rounded-3xl border border-white/10 bg-[#14100E] p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#FF6B1A]">Live Kitchens</p>
+              <span className="text-xs text-stone-400">
+                {liveRestaurantsLoading ? 'Loading…' : `${liveRestaurants.length} restaurants`}
+              </span>
+            </div>
+            <div className="flex gap-4 overflow-x-auto pb-1">
+              {liveRestaurants.map((r) => (
+                <div key={r.id} className="w-64 shrink-0 rounded-2xl border border-white/10 bg-black/30 p-4">
+                  <div className="flex h-20 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF6B1A]/30 to-[#FDBA74]/20 text-2xl font-bold text-[#FDBA74]">
+                    {(r.cuisine || r.name || 'F').slice(0, 1)}
+                  </div>
+                  <h3 className="mt-3 truncate text-sm font-bold text-white">{r.name}</h3>
+                  <p className="mt-1 truncate text-xs text-stone-400">
+                    {r.cuisine} • {r.city} • ★ {Number(r.rating || 0).toFixed(1)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleAiAction(`Show menu for ${r.name}`)}
+                    className="mt-3 w-full rounded-xl bg-white/10 py-2 text-xs font-semibold text-white transition hover:bg-[#FF6B1A]"
+                  >
+                    View Menu
+                  </button>
+                </div>
+              ))}
+              {!liveRestaurantsLoading && liveRestaurants.length === 0 && (
+                <p className="text-sm text-stone-400">No live restaurants found.</p>
+              )}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredDishes.map((dish) => {
               const rest = db.restaurants.find((r) => r.id === dish.restaurantId);
@@ -1583,147 +1608,186 @@ export default function App() {
           </div>
         </section>
 
-        {/* ==================== WORKSPACE (CONCIERGE & RECENT ORDERS) ==================== */}
-        <section
-          id="workspace-section"
-          className="border-t border-white/10 px-4 py-14 sm:px-6"
-        >
-          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* AI Concierge Runner */}
-            <div className="rounded-3xl border border-white/15 bg-[#14100E] p-6 sm:p-8 lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-                <div className="flex items-center gap-2.5">
-                  <UtensilsCrossed className="h-5 w-5 text-[#FF6B1A]" />
-                  <div>
-                    <h2 className="text-xl font-bold text-white">Workspace</h2>
-                    <p className="text-xs text-stone-400">
-                      {user
-                        ? `Signed in as ${user.email} • ${city}`
-                        : 'Sign in once to run prompts and carry your request right in'}
-                    </p>
-                  </div>
-                </div>
-                {pendingPrompt && (
-                  <span className="rounded-full border border-[#FF6B1A]/40 bg-[#FF6B1A]/15 px-3 py-1 text-xs text-[#FDBA74]">
-                    {pendingPrompt}
-                  </span>
-                )}
+        {/* ==================== DASHBOARD ==================== */}
+        <section id="dashboard-section" className="border-t border-white/10 px-4 py-14 sm:px-6">
+          <div className="mx-auto max-w-7xl">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-[#FF6B1A]">Dashboard</p>
+                <h2 className="mt-1 text-2xl font-bold text-white sm:text-4xl">Your FoodPilot Dashboard</h2>
+                <p className="mt-1 text-sm text-stone-400">
+                  {user ? `Signed in as ${user.email} • ${city}` : 'Sign in to unlock your dashboard'}
+                </p>
               </div>
-
-              <div className="my-5 max-h-64 space-y-3 overflow-y-auto">
-                {conciergeMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`rounded-2xl px-4 py-3 text-sm ${
-                      msg.role === 'user'
-                        ? 'ml-auto max-w-md bg-[#FF6B1A] text-white'
-                        : 'mr-auto max-w-2xl border border-white/10 bg-white/5 text-stone-200'
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
-                ))}
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!conciergeInput.trim()) return;
-                  handleAiAction(conciergeInput.trim());
-                  setConciergeInput('');
-                }}
-                className="flex gap-2"
-              >
-                <input
-                  type="text"
-                  value={conciergeInput}
-                  onChange={(e) => setConciergeInput(e.target.value)}
-                  placeholder="Ask for pure veg thali, dosa under ₹200, or biryani..."
-                  className="flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 text-sm text-white outline-none focus:border-[#FF6B1A]"
-                />
+              <div className="flex rounded-xl border border-white/15 bg-white/5 p-1 text-xs font-semibold">
                 <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B1A] px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110"
+                  type="button"
+                  onClick={() => setDashboardTab('overview')}
+                  className={`rounded-lg px-4 py-2 ${dashboardTab === 'overview' ? 'bg-[#FF6B1A] text-white' : 'text-stone-300'}`}
                 >
-                  <Send className="h-4 w-4" />
-                  <span>Send</span>
+                  Overview
                 </button>
-              </form>
+                <button
+                  type="button"
+                  onClick={() => setDashboardTab('ai')}
+                  className={`rounded-lg px-4 py-2 ${dashboardTab === 'ai' ? 'bg-[#FF6B1A] text-white' : 'text-stone-300'}`}
+                >
+                  AI Workspace
+                </button>
+              </div>
             </div>
 
-            {/* Delivery Preferences & Recent Orders */}
-            <div className="space-y-6 lg:col-span-5">
-              <form
-                onSubmit={handleSaveProfile}
-                className="space-y-4 rounded-3xl border border-white/15 bg-[#14100E] p-6"
-              >
-                <div className="flex items-center gap-2">
-                  <Receipt className="h-5 w-5 text-[#FF6B1A]" />
-                  <h3 className="text-lg font-bold text-white">Delivery Preferences</h3>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-stone-300">City</label>
-                    <select
-                      value={city}
-                      onChange={(e) => setCity(normalizeCity(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none"
-                    >
-                      {CITIES.map((c) => (
-                        <option key={c} value={c} className="bg-[#14100E]">
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+            {dashboardTab === 'ai' ? (
+              <div className="mt-8 rounded-3xl border border-white/15 bg-[#14100E] p-6 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <UtensilsCrossed className="h-5 w-5 text-[#FF6B1A]" />
+                    <div>
+                      <h3 className="text-xl font-bold text-white">AI Workspace</h3>
+                      <p className="text-xs text-stone-400">
+                        {user ? 'Ask, curate, preview and confirm.' : 'Sign in to run prompts.'}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs text-stone-300">Meal Style</label>
-                    <select
-                      value={dietaryDraft}
-                      onChange={(e) => setDietaryDraft(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none"
-                    >
-                      <option value="veg" className="bg-[#14100E]">Pure Veg</option>
-                      <option value="any" className="bg-[#14100E]">All Kitchens</option>
-                    </select>
-                  </div>
+                  {pendingPrompt && (
+                    <span className="rounded-full border border-[#FF6B1A]/40 bg-[#FF6B1A]/15 px-3 py-1 text-xs text-[#FDBA74]">
+                      {pendingPrompt}
+                    </span>
+                  )}
                 </div>
-
-                {profileNotice && (
-                  <p className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs text-emerald-300">
-                    {profileNotice}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  className="w-full rounded-xl bg-white/10 py-2.5 text-sm font-semibold text-white transition hover:bg-[#FF6B1A]"
-                >
-                  Update Preferences
-                </button>
-              </form>
-
-              <div className="rounded-3xl border border-white/15 bg-[#14100E] p-6">
-                <h3 className="text-base font-bold text-white">Recent Orders ({userOrders.length})</h3>
-                <div className="mt-3 space-y-2.5">
-                  {userOrders.map((ord) => (
+                <div className="my-5 max-h-80 space-y-3 overflow-y-auto">
+                  {conciergeMessages.map((msg) => (
                     <div
-                      key={ord.id}
-                      className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3.5 py-2.5 text-xs"
+                      key={msg.id}
+                      className={`rounded-2xl px-4 py-3 text-sm ${
+                        msg.role === 'user'
+                          ? 'ml-auto max-w-md bg-[#FF6B1A] text-white'
+                          : 'mr-auto max-w-2xl border border-white/10 bg-white/5 text-stone-200'
+                      }`}
                     >
-                      <div>
-                        <p className="font-semibold text-white">
-                          {ord.items.map((i) => `${i.title} ×${i.qty}`).join(', ')}
-                        </p>
-                        <p className="text-stone-400">{ord.city}</p>
-                      </div>
-                      <span className="font-bold text-emerald-300">₹{ord.total}</span>
+                      {msg.text}
                     </div>
                   ))}
                 </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!conciergeInput.trim()) return;
+                    handleAiAction(conciergeInput.trim());
+                    setConciergeInput('');
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={conciergeInput}
+                    onChange={(e) => setConciergeInput(e.target.value)}
+                    placeholder="Ask for pure veg thali, dosa under ₹200, or biryani..."
+                    className="flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 text-sm text-white outline-none focus:border-[#FF6B1A]"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B1A] px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110"
+                  >
+                    <Send className="h-4 w-4" />
+                    <span>Send</span>
+                  </button>
+                </form>
               </div>
-            </div>
+            ) : (
+              <div className="mt-8 space-y-6">
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                  {[
+                    { label: 'Active Cart', value: cartCount, icon: ShoppingBag },
+                    { label: 'Cart Value', value: `₹${cart.reduce((s, i) => s + i.price * i.qty, 0)}`, icon: Receipt },
+                    { label: 'Orders', value: userOrders.length, icon: ShieldCheck },
+                    { label: 'Budget Cap', value: `₹${profile?.budgetCap ?? 350}`, icon: Clock },
+                  ].map((kpi) => (
+                    <div key={kpi.label} className="rounded-3xl border border-white/10 bg-[#14100E] p-5">
+                      <kpi.icon className="h-5 w-5 text-[#FF6B1A]" />
+                      <p className="mt-3 text-2xl font-bold text-white">{kpi.value}</p>
+                      <p className="text-xs text-stone-400">{kpi.label}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  <div className="space-y-6 lg:col-span-7">
+                    <div className="rounded-3xl border border-white/15 bg-[#14100E] p-6">
+                      <h3 className="text-lg font-bold text-white">Active Cart</h3>
+                      <div className="mt-4 space-y-3">
+                        {cart.length === 0 ? (
+                          <p className="text-sm text-stone-400">Your cart is empty.</p>
+                        ) : (
+                          cart.map((item) => (
+                            <div key={item.dishId} className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-3.5">
+                              <div>
+                                <p className="text-sm font-semibold text-white">{item.title}</p>
+                                <p className="text-xs text-stone-400">₹{item.price} each</p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button type="button" onClick={() => updateCartQty({ id: item.dishId, title: item.title, price: item.price }, -1)} className="rounded-lg bg-white/10 p-1 text-white hover:bg-white/20"><Minus className="h-3.5 w-3.5" /></button>
+                                <span className="text-xs font-bold">{item.qty}</span>
+                                <button type="button" onClick={() => updateCartQty({ id: item.dishId, title: item.title, price: item.price }, 1)} className="rounded-lg bg-white/10 p-1 text-white hover:bg-white/20"><Plus className="h-3.5 w-3.5" /></button>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={cart.length === 0}
+                        onClick={handleOpenPreviewOrder}
+                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B1A] to-[#EA580C] py-3 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        <Eye className="h-4 w-4" />
+                        <span>Preview Order</span>
+                      </button>
+                      {orderBanner && <p className="mt-3 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs text-emerald-300">{orderBanner}</p>}
+                    </div>
+
+                    <form onSubmit={handleSaveProfile} className="space-y-4 rounded-3xl border border-white/15 bg-[#14100E] p-6">
+                      <div className="flex items-center gap-2">
+                        <Receipt className="h-5 w-5 text-[#FF6B1A]" />
+                        <h3 className="text-lg font-bold text-white">Delivery Preferences</h3>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs text-stone-300">City</label>
+                          <select value={city} onChange={(e) => setCity(normalizeCity(e.target.value))} className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none">
+                            {CITIES.map((c) => <option key={c} value={c} className="bg-[#14100E]">{c}</option>)}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs text-stone-300">Meal Style</label>
+                          <select value={dietaryDraft} onChange={(e) => setDietaryDraft(e.target.value)} className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none">
+                            <option value="veg" className="bg-[#14100E]">Pure Veg</option>
+                            <option value="any" className="bg-[#14100E]">All Kitchens</option>
+                          </select>
+                        </div>
+                      </div>
+                      {profileNotice && <p className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs text-emerald-300">{profileNotice}</p>}
+                      <button type="submit" className="w-full rounded-xl bg-white/10 py-2.5 text-sm font-semibold text-white transition hover:bg-[#FF6B1A]">Update Preferences</button>
+                    </form>
+                  </div>
+
+                  <div className="rounded-3xl border border-white/15 bg-[#14100E] p-6 lg:col-span-5">
+                    <h3 className="text-base font-bold text-white">Recent Orders ({userOrders.length})</h3>
+                    <div className="mt-3 space-y-2.5">
+                      {userOrders.map((ord) => (
+                        <div key={ord.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3.5 py-2.5 text-xs">
+                          <div>
+                            <p className="font-semibold text-white">{ord.items.map((i) => `${i.title} ×${i.qty}`).join(', ')}</p>
+                            <p className="text-stone-400">{ord.city}</p>
+                          </div>
+                          <span className="font-bold text-emerald-300">₹{ord.total}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </main>

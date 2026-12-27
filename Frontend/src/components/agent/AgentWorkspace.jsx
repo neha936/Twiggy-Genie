@@ -12,6 +12,17 @@ const PROMPTS = [
   'Find Jain food under ₹500.',
   'Show me the cheapest dosa.',
   'Add two Mysore Masala Dosas to my cart.',
+  'Order 1 paneer tikka bowl',
+  'Paneer tikka order kar do',
+  'मुझे एक plain dosa order करना है',
+  'दक्षिण भारतीय शाकाहारी खाना दिखाओ',
+]
+
+const LANGUAGES = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'english', label: 'English' },
+  { id: 'hinglish', label: 'Hinglish' },
+  { id: 'hindi', label: 'हिंदी' },
 ]
 
 const TOOL_META = {
@@ -117,6 +128,31 @@ function ToolTrace({ summary }) {
   )
 }
 
+function OrderConfirmationCard({ order }) {
+  if (!order?.id) return null
+  const items = order.items || []
+  return (
+    <div className="order-confirm-card">
+      <div className="order-confirm-head">
+        <strong>Order placed</strong>
+        <span className="pill">{order.status || 'pending'}</span>
+      </div>
+      <p className="muted">Order ID: {String(order.id).slice(0, 8)}</p>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id || item.dish_id}>
+            {item.dish_name} × {item.quantity}
+          </li>
+        ))}
+      </ul>
+      <div className="order-confirm-foot">
+        <span>Total {money(order.total_amount)}</span>
+        {order.eta_minutes != null && <span>ETA ≈ {order.eta_minutes} min</span>}
+      </div>
+    </div>
+  )
+}
+
 function ChatMessage({ message }) {
   const time = message.created_at ? new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
   const traces = message.tool_summaries || []
@@ -124,6 +160,7 @@ function ChatMessage({ message }) {
     <article className={`message ${message.role}`}>
       <div className="bubble">
         <p>{message.content}</p>
+        {message.order && <OrderConfirmationCard order={message.order} />}
         {traces.length > 0 && (
           <div className="traces">
             {traces.map((t, i) => <ToolTrace key={`${t.tool}-${i}`} summary={t} />)}
@@ -281,7 +318,12 @@ function ProfilePanel() {
 export default function AgentWorkspace({ pendingPrompt, onPendingPromptConsumed } = {}) {
   const { user, loading: authLoading, logout } = useAuth()
   const cart = useCart()
-  const chat = useAgentChat({ onCartChanged: cart.refresh })
+  const [language, setLanguage] = useState('auto')
+  const [ordersVersion, setOrdersVersion] = useState(0)
+  const chat = useAgentChat({
+    onCartChanged: cart.refresh,
+    onOrderPlaced: () => setOrdersVersion((v) => v + 1),
+  })
   const [view, setView] = useState('dashboard')
   const [orders, setOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(false)
@@ -293,9 +335,9 @@ export default function AgentWorkspace({ pendingPrompt, onPendingPromptConsumed 
     if (!user || !pendingPrompt || lastPromptRef.current === pendingPrompt) return
     lastPromptRef.current = pendingPrompt
     setView('agent')
-    chat.sendMessage(pendingPrompt)
+    chat.sendMessage(pendingPrompt, { language })
     onPendingPromptConsumed?.()
-  }, [user, pendingPrompt, chat, onPendingPromptConsumed])
+  }, [user, pendingPrompt, chat, onPendingPromptConsumed, language])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -311,14 +353,14 @@ export default function AgentWorkspace({ pendingPrompt, onPendingPromptConsumed 
       .catch((err) => active && setOrdersError(err.message || 'Could not load orders'))
       .finally(() => active && setOrdersLoading(false))
     return () => { active = false }
-  }, [view])
+  }, [view, ordersVersion])
 
   if (authLoading) return <div className="auth-screen"><div className="auth-card"><p className="muted">Loading…</p></div></div>
   if (!user) return <LoginForm />
 
   const ask = (text) => {
     setView('agent')
-    chat.sendMessage(text)
+    chat.sendMessage(text, { language })
   }
 
   const nav = [
@@ -348,7 +390,7 @@ export default function AgentWorkspace({ pendingPrompt, onPendingPromptConsumed 
       </aside>
 
       <main className="center">
-        {view === 'dashboard' && <DashboardPage chat={chat} onAsk={ask} onNavigate={setView} />}
+        {view === 'dashboard' && <DashboardPage chat={chat} onAsk={ask} onNavigate={setView} refreshKey={ordersVersion} />}
         {view === 'restaurants' && <DiscoveryView mode="restaurants" />}
         {view === 'explore' && <DiscoveryView mode="explore" />}
         {view === 'agent' && (
@@ -358,6 +400,18 @@ export default function AgentWorkspace({ pendingPrompt, onPendingPromptConsumed 
               <div>
                 <h1>FoodPilot AI</h1>
                 <p className="status">{STATUS_TEXT[chat.particleState] || 'Ready'}</p>
+              </div>
+              <div className="lang-pill" role="group" aria-label="Reply language">
+                {LANGUAGES.map((lang) => (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    className={language === lang.id ? 'active' : ''}
+                    onClick={() => setLanguage(lang.id)}
+                  >
+                    {lang.label}
+                  </button>
+                ))}
               </div>
             </header>
             <section className="chat" aria-live="polite">
@@ -375,17 +429,17 @@ export default function AgentWorkspace({ pendingPrompt, onPendingPromptConsumed 
               {chat.error && <div className="form-error center-error">{chat.error}</div>}
               <div ref={endRef} />
             </section>
-            <MessageComposer onSend={(text) => chat.sendMessage(text)} disabled={chat.loading} />
+            <MessageComposer onSend={(text) => chat.sendMessage(text, { language })} disabled={chat.loading} />
           </>
         )}
         {view === 'orders' && <OrdersPanel orders={orders} loading={ordersLoading} error={ordersError} />}
-        {view === 'cart' && <CartPanel cart={cart} onReview={() => chat.sendMessage('Please preview my order')} reviewing={chat.loading} />}
+        {view === 'cart' && <CartPanel cart={cart} onReview={() => chat.sendMessage('Please preview my order', { language })} reviewing={chat.loading} />}
         {view === 'more' && <div className="stack"><ProfilePanel /><section className="panel"><h2>Settings</h2><p className="muted">Preferences are managed from your profile. Agent conversations are kept for this session.</p></section></div>}
       </main>
 
       {view !== 'cart' && (
         <aside className="right">
-          <CartPanel cart={cart} onReview={() => chat.sendMessage('Please preview my order')} reviewing={chat.loading} />
+          <CartPanel cart={cart} onReview={() => chat.sendMessage('Please preview my order', { language })} reviewing={chat.loading} />
         </aside>
       )}
 
