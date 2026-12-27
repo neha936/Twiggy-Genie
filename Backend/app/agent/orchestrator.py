@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime
 from typing import Any
 
@@ -17,6 +18,8 @@ from app.agent.language import (
     language_directive,
     normalize_language,
 )
+from app.agent import mcp_client
+from app.agent.mcp_client import McpError
 from app.agent.prompts import AGENT_SYSTEM_INSTRUCTION, profile_context
 from app.agent.provider import GeminiProvider, ProviderResponse
 from app.agent.sarvam import SarvamProvider
@@ -26,8 +29,21 @@ from app.models.user import User
 from app.schemas.agent import AgentChatOut, AgentConfirmationOut, AgentToolCallOut
 from app.services import cart_service
 
+logger = logging.getLogger(__name__)
+
 _CART_TOOLS = {"add_to_cart", "update_cart", "remove_from_cart", "view_cart"}
 _DISH_SEARCH_TOOLS = {"search_menu", "get_menu"}
+
+
+def _run_tool(name: str, user: User, session: Session, args: dict[str, Any], access_token: str | None) -> dict[str, Any]:
+    """Execute a tool via the remote MCP server when configured, else in-process."""
+    endpoint = get_settings().mcp_server_url
+    if endpoint and access_token:
+        try:
+            return mcp_client.call_tool(name, args, authorization=access_token, endpoint=endpoint)
+        except McpError as exc:
+            logger.warning("Remote MCP tool %s unavailable (%s); using local execution", name, exc)
+    return execute_tool(name, user, session, args)
 
 
 def _profile_dict(user: User) -> dict[str, Any]:
@@ -205,6 +221,7 @@ def run_chat(
     message: str,
     conversation_id: str | None = None,
     preferred_language: str | None = None,
+    access_token: str | None = None,
     provider: Any | None = None,
     store: ConversationStore | None = None,
 ) -> AgentChatOut:
@@ -299,7 +316,7 @@ def run_chat(
                 args = {"confirmation_id": approved}
 
             try:
-                result = execute_tool(name, user, session, args)
+                result = _run_tool(name, user, session, args, access_token)
             except Exception as exc:  # noqa: BLE001 - converted to safe tool response
                 payload = {"success": False, "error": str(exc)[:200] or "tool failed"}
                 function_responses.append(_function_response(name, payload))

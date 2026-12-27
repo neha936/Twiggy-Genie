@@ -1,6 +1,6 @@
 """Authenticated agent chat routes."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.agent.exceptions import AgentConversationError
@@ -16,6 +16,7 @@ router = APIRouter(prefix="/api/v1/agent", tags=["agent"])
 @router.post("/chat", response_model=AgentChatOut)
 def chat(
     data: AgentChatIn,
+    authorization: str | None = Header(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AgentChatOut:
@@ -32,6 +33,7 @@ def chat(
             message=data.message,
             conversation_id=data.conversation_id,
             preferred_language=data.language,
+            access_token=authorization,
         )
     except AgentConversationError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
