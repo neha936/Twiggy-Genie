@@ -1,4 +1,9 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const PROD_API_BASE = 'https://twiggy-genie-i1e0.onrender.com';
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_BACKEND_URL ||
+  (import.meta.env.PROD ? PROD_API_BASE : '')
+).replace(/\/+$/, '');
 const TOKEN_KEY = 'foodpilot_token';
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
